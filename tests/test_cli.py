@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from conftest import BARE_ENV
+
 from selfmaintaining.cli import main
 
 DEMO = Path(__file__).resolve().parent.parent / "demo"
@@ -61,7 +63,7 @@ def test_entry_point_subprocess_without_any_keys(tmp_path: Path) -> None:
         [sys.executable, "-m", "selfmaintaining", *ARGS, "--out-dir", str(tmp_path)],
         capture_output=True,
         text=True,
-        env={"PATH": "/usr/bin:/bin"},
+        env=BARE_ENV,
     )
     assert done.returncode == 0, done.stderr
     assert "anthropic" not in done.stdout.lower()
@@ -74,6 +76,6 @@ def test_default_mode_never_imports_anthropic(tmp_path: Path) -> None:
         "assert 'anthropic' not in sys.modules, 'anthropic imported in default mode'"
     )
     done = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}
+        [sys.executable, "-c", code], capture_output=True, text=True, env=BARE_ENV
     )
     assert done.returncode == 0, done.stderr

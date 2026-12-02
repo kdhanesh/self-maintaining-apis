@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from conftest import BARE_ENV
+
 from selfmaintaining.differ.diff import diff_specs
 from selfmaintaining.differ.loader import load_specs
 from selfmaintaining.fixer.deterministic import generate_fixes
@@ -139,6 +141,6 @@ def test_default_mode_never_imports_anthropic_even_with_llm_flag(tmp_path: Path)
         "assert 'anthropic' not in sys.modules"
     )
     done = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}
+        [sys.executable, "-c", code], capture_output=True, text=True, env=BARE_ENV
     )
     assert done.returncode == 0, done.stderr

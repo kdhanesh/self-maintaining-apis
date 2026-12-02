@@ -1,4 +1,5 @@
 -r requirements.txt
+-e .
 pytest>=8.0
 hypothesis>=6.100
 ruff>=0.6

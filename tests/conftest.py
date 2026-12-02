@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+
+SRC = str(Path(__file__).resolve().parent.parent / "src")
+# A deliberately bare environment for subprocess tests: no API keys, no tokens.
+BARE_ENV = {"PATH": "/usr/bin:/bin", "PYTHONPATH": SRC}
 
 
 @pytest.fixture(autouse=True)
