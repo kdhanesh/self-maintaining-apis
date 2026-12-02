@@ -102,14 +102,14 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     - Stub/fake client injected; assert fallback on API failure, on invalid suggestion, on timeout; assert key-unset runs never import `anthropic` or make network calls
     - _Requirements: 5.3, 5.4, 5.5, 5.6_
 
-- [ ] 11. Web UI (`web/app.py`, `web/static/`)
-  - [ ] 11.1 Implement the FastAPI app and API endpoints
+- [x] 11. Web UI (`web/app.py`, `web/static/`)
+  - [x] 11.1 Implement the FastAPI app and API endpoints
     - `GET /` serving the single page, `POST /api/analyze` (returns run id; `GET /api/runs/{id}` polls pending/running/done/error), `POST /api/open-pr` returning PR URL or local file path / error; orchestrator shared with the CLI; no external API calls in default mode
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
-  - [ ] 11.2 Implement the single-page frontend (`index.html`, `app.js`, `style.css`)
+  - [x] 11.2 Implement the single-page frontend (`index.html`, `app.js`, `style.css`)
     - Plain ES2020+, no framework/build step/CDN; `fetch`-based DOM updates; breaking changes with severity, impacted files list, diff view of the patch; "Open PR" button disables while running, re-enables on failure with the error shown and results kept; progress indication while analysis runs; empty state with disabled button on zero breaking changes
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
-  - [ ]* 11.3 Write web UI tests (FastAPI TestClient)
+  - [x]* 11.3 Write web UI tests (FastAPI TestClient)
     - Analyze happy path, empty state, run polling, open-pr success and failure, all with mocked pipeline edges and clean environment
     - _Requirements: 8.1–8.6_
 

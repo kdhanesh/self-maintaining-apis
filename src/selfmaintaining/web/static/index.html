@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-Maintaining APIs: Dependabot for APIs</title>
+  <meta name="description" content="Detects breaking OpenAPI changes, finds the code they break, and proposes the fix as a pull request.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1014'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%237dff6b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <svg class="bolt" viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3 7 18h8l-2 11 12-16h-8z"/></svg>
+        <div>
+          <h1>Self-Maintaining APIs</h1>
+          <p class="tag">Dependabot for APIs. Reads the spec change, finds the code it breaks, writes the fix.</p>
+        </div>
+      </div>
+      <a class="ghost" href="https://github.com/kdhanesh/self-maintaining-apis" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="inputs-h">
+      <h2 id="inputs-h">1. Point it at an API change and a repo</h2>
+      <form id="form" autocomplete="off">
+        <div class="grid3">
+          <label>Old spec (v1)
+            <input id="spec_v1" name="spec_v1" required spellcheck="false">
+          </label>
+          <label>New spec (v2)
+            <input id="spec_v2" name="spec_v2" required spellcheck="false">
+          </label>
+          <label>Repository to fix
+            <input id="repo_path" name="repo_path" required spellcheck="false">
+          </label>
+        </div>
+        <div class="row">
+          <button id="analyze" class="primary" type="submit">Analyze</button>
+          <label class="check" id="llm-wrap" hidden><input type="checkbox" id="llm"> LLM-assisted mode</label>
+          <span class="hint" id="inputs-hint">Pre-filled with the bundled PaymentsAPI v1 &rarr; v2 demo. No API key needed.</span>
+        </div>
+      </form>
+      <ol class="steps" id="steps" aria-label="Pipeline progress">
+        <li data-step="diff">Diff specs</li>
+        <li data-step="scan">Scan repo</li>
+        <li data-step="fix">Generate fixes</li>
+        <li data-step="patch">Build patch</li>
+        <li data-step="pr">Open PR</li>
+      </ol>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <div id="results" hidden>
+      <section class="tiles" id="tiles" aria-label="Summary"></section>
+
+      <section class="card" id="empty" hidden>
+        <h2>No breaking changes</h2>
+        <p class="muted">The two spec versions are compatible for existing clients. Nothing to fix.</p>
+      </section>
+
+      <div class="cols" id="cols">
+        <section class="card" aria-labelledby="changes-h">
+          <h2 id="changes-h">2. Breaking changes</h2>
+          <ul class="changes" id="changes"></ul>
+        </section>
+        <section class="card" aria-labelledby="files-h">
+          <h2 id="files-h">3. Impacted files</h2>
+          <ul class="files" id="files"></ul>
+          <h3 id="manual-h" hidden>Needs a human</h3>
+          <ul class="manual" id="manual"></ul>
+        </section>
+      </div>
+
+      <section class="card" id="patch-card" aria-labelledby="patch-h">
+        <div class="card-head">
+          <h2 id="patch-h">4. Proposed patch</h2>
+          <div class="actions">
+            <button type="button" class="ghost" id="copy">Copy patch</button>
+            <button type="button" class="ghost" id="download">Download .diff</button>
+            <button type="button" class="ghost" id="report">Download report</button>
+          </div>
+        </div>
+        <pre class="diff" id="diff" tabindex="0" aria-label="Unified diff"></pre>
+        <div class="row pr-row">
+          <button id="open-pr" class="primary" type="button">Open PR</button>
+          <span class="hint" id="pr-hint"></span>
+        </div>
+        <div id="pr-result" class="pr-result" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap foot">
+    Built for Kiroween 2026 &middot; Frankenstein: an OpenAPI differ, a static code scanner, a rule engine and GitHub PR automation, stitched into one tool. MIT licensed.
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
