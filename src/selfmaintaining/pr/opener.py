@@ -127,14 +127,22 @@ def open_pr(
     git = _Git(repo, token, deadline)
     branch = branch or f"selfmaintaining/{_slug(api_name)}-api-update"
     original = ""
-    created = False
+    created = pushed = False
     try:
         owner, name = _owner_repo(git.run("remote", "get-url", "origin"))
         original = git.run("rev-parse", "--abbrev-ref", "HEAD")
+        # Never sweep the user's own work into the commit (or lose it on rollback).
+        if git.run("status", "--porcelain", "--untracked-files=no"):
+            raise PRError(
+                "unspecified", "repository has uncommitted changes; commit or stash first"
+            )
+        prefix = git.run("rev-parse", "--show-prefix")  # non-empty if repo_path is a subfolder
         git.run("checkout", "-b", branch)
         created = True
-        git.run("apply", "--whitespace=nowarn", "-", stdin=patch)
-        git.run("add", "-A")
+        apply_args = ["apply", "--index", "--whitespace=nowarn"]  # stages only patched files
+        if prefix:
+            apply_args.append(f"--directory={prefix}")
+        git.run(*apply_args, "-", stdin=patch)
         git.run(
             "-c",
             "user.name=Self-Maintaining APIs",
@@ -145,6 +153,7 @@ def open_pr(
             title,
         )
         git.run("push", "-u", "origin", branch)
+        pushed = True
         timeout = max(1.0, deadline - time.monotonic())
         resp = httpx.post(
             f"{api_base}/repos/{owner}/{name}/pulls",
@@ -156,16 +165,18 @@ def open_pr(
             raise PRError(
                 _category_for_status(resp.status_code), f"GitHub API returned {resp.status_code}"
             )
-        return PRResult(
-            opened=True, pr_url=resp.json().get("html_url"), message="pull request opened"
-        )
+        url = resp.json().get("html_url")
+        git.run("checkout", original)  # leave the user where they started
+        return PRResult(opened=True, pr_url=url, message="pull request opened")
     except (PRError, httpx.HTTPError) as exc:
         err = exc if isinstance(exc, PRError) else PRError("unspecified", str(exc))
         log.warning("PR creation failed: %s", err)
         if created and original:  # leave the user's checkout as we found it
             try:
-                git.run("checkout", "-f", original)
+                git.run("checkout", "-f", original)  # safe: the tree was clean before
                 git.run("branch", "-D", branch)
+                if pushed:
+                    git.run("push", "origin", "--delete", branch)
             except PRError:
                 log.warning("could not restore branch %s", original)
         result = fallback(f"{err.category}: {err.reason}")

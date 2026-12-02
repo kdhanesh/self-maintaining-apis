@@ -174,6 +174,8 @@ def test_token_flow_api_failure_falls_back_and_restores_repo(
     assert _git(repo_with_remote, "rev-parse", "--abbrev-ref", "HEAD") == "main"
     assert _git(repo_with_remote, "status", "--porcelain") == ""
     assert "selfmaintaining" not in _git(repo_with_remote, "branch", "--list")
+    remote = repo_with_remote.parent / "owner" / "demo.git"
+    assert _git(remote, "branch", "--list") == ""  # pushed branch removed again
 
 
 def test_token_with_non_git_repo_falls_back(tmp_path: Path) -> None:
