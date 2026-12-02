@@ -60,6 +60,9 @@ The target must be a git checkout with a GitHub `origin` and no uncommitted chan
 creates a branch, commits only the patched files, pushes, opens the PR and returns you to your
 branch. If anything fails it restores your checkout and writes the PR body to a file instead.
 
+A real pull request opened by the tool:
+<https://github.com/kdhanesh/selfmaintaining-demo-shop/pull/1>
+
 ## How it works
 
 ```mermaid

@@ -121,6 +121,24 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     - Whole suite green with clean environment (no `ANTHROPIC_API_KEY`, no `GITHUB_TOKEN`), single-shot pytest run
     - _Requirements: 4.5, 5.3, 9.3, 9.4_
 
+- [ ] 14. Server base URL change detection and deterministic rewrite (self-contained, standalone-implementable)
+  - [ ] 14.1 Implement base URL extraction and differ detection
+    - In `differ/`: `extract_base_url(spec)` returning the first entry of the top-level `servers` field, defaulting to `/` when absent (or when the field is empty/malformed); detect a changed base URL between v1 and v2 as a `critical` Breaking_Change of type `server-base-url-changed` carrying old/new URL values; no change reported when identical (including both defaulting to `/`)
+    - _Requirements: 10.1, 10.6_
+  - [ ] 14.2 Extend scanning for old base URL and version path segment
+    - In `scanner/`: for a `server-base-url-changed` change, search `.py/.js/.jsx/.ts/.tsx` files for references to the old Server_Base_URL and to its version path segment (e.g. `/v1`), recording each matching file as an Impacted_File with first line, match count, and per-match line/text (same record shape as endpoint/field matches)
+    - _Requirements: 10.2_
+  - [ ] 14.3 Implement deterministic rewrite rule for base URLs
+    - In `fixer/`: replace every occurrence of the old Server_Base_URL with the new one in each Impacted_File, including occurrences inside string literals; where a version path segment cannot be uniquely attributed to the old base URL (ambiguous match), leave it unchanged and record a report entry with file path, line, matched text, and reason; no credentials required anywhere in the path
+    - _Requirements: 10.3, 10.4_
+  - [ ] 14.4 Wire rewrites into patch/report and write unit tests
+    - Ensure every base-URL rewrite appears as a hunk in the Patch for the affected file, and the Report lists each rewritten and unrewritten occurrence for the `server-base-url-changed` change; no base-URL edits when URLs are identical
+    - Unit tests: extraction with present/absent/empty `servers` field, detection of changed vs identical URLs, scan matching of URL and version segment, rewrite including string literals, ambiguity skip with recorded reason, no-edit case
+    - _Requirements: 10.4, 10.5, 10.6_
+
+- [ ] 15. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
@@ -143,7 +161,10 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     { "id": 5, "tasks": ["7.2", "9.1"] },
     { "id": 6, "tasks": ["9.2", "10.1", "11.1"] },
     { "id": 7, "tasks": ["10.2", "11.2"] },
-    { "id": 8, "tasks": ["11.3", "13.1"] }
+    { "id": 8, "tasks": ["11.3", "13.1"] },
+    { "id": 9, "tasks": ["14.1"] },
+    { "id": 10, "tasks": ["14.2", "14.3"] },
+    { "id": 11, "tasks": ["14.4"] }
   ]
 }
 ```

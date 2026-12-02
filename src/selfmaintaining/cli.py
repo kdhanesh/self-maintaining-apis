@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from selfmaintaining.errors import SelfMaintainingError
-from selfmaintaining.models import PipelineResult
+from selfmaintaining.models import PipelineResult, group_changes
 from selfmaintaining.pipeline import run_pipeline, write_artifacts
 from selfmaintaining.pr.opener import open_pr
 
@@ -35,11 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def summarize(result: PipelineResult) -> str:
-    counts = Counter(c.severity.value for c in result.changes)
+    groups = group_changes(result.changes)  # same counting as the report and web UI
+    counts = Counter(rep.severity.value for rep, _ in groups)
     sev = ", ".join(f"{n} {s}" for s, n in sorted(counts.items())) or "none"
     return (
         f"{result.api_name}: {result.version_from} -> {result.version_to}\n"
-        f"  breaking changes : {len(result.changes)} ({sev})\n"
+        f"  breaking changes : {len(groups)} ({sev})\n"
         f"  impacted files   : {len(result.impacts)}\n"
         f"  edits proposed   : {len(result.fixes.edits)}\n"
         f"  needs manual work: {len(result.fixes.unfixable)}"

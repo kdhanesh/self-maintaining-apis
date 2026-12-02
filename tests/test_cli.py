@@ -23,6 +23,7 @@ def test_cli_deterministic_run_in_clean_env(tmp_path: Path, capsys) -> None:
     assert main([*ARGS, "--out-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "impacted files   : 2" in out
+    assert "breaking changes : 9 (3 critical, 6 major)" in out
     assert (tmp_path / "patch.diff").read_text().startswith("diff --git")
     assert list(tmp_path.glob("pr-body-*.md"))
 

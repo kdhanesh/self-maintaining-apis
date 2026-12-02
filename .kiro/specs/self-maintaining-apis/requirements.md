@@ -19,6 +19,7 @@
 - **Web_UI**: The single-page web interface served by FastAPI.
 - **OpenAPI_Spec**: An OpenAPI 3.x document describing an API, provided as a local file path or a URL, in JSON or YAML.
 - **Target_Repo**: The local directory path of the repository being analyzed.
+- **Server_Base_URL**: The API base URL declared in the top-level `servers` field of an OpenAPI_Spec; when the field is absent, the implied default base URL is `/` per the OpenAPI 3.x specification.
 - **Demo_Fixtures**: The files under `/demo`: the PaymentsAPI v1 and v2 OpenAPI spec pair and the sample application using v1.
 
 ## Requirements
@@ -47,7 +48,7 @@
 4. WHEN the declared type of a request or response field or parameter in the v2 spec differs from its declared type in the v1 spec for the same endpoint, THE Spec_Differ SHALL report a Breaking_Change of severity `major`, except when the v2 type is a strict superset of the v1 type (widening), in which case the Spec_Differ SHALL NOT report a Breaking_Change for that field.
 5. WHEN a parameter that is optional in the v1 spec is marked required in the v2 spec for the same endpoint, THE Spec_Differ SHALL report a Breaking_Change of severity `major` identified by the parameter name and endpoint; WHEN a parameter that is required in the v1 spec becomes optional in the v2 spec, THE Spec_Differ SHALL NOT report a Breaking_Change.
 6. WHEN the set of authentication schemes defined in the v2 spec differs from the v1 spec, including addition of a new scheme, removal of an existing scheme, or change of a scheme's type, THE Spec_Differ SHALL report a Breaking_Change of severity `critical` identifying the scheme name and the nature of the difference.
-7. WHEN the Spec_Differ reports a Breaking_Change, THE Spec_Differ SHALL include in that report the endpoint path, the HTTP method, the field or parameter name where applicable, the change type from the set {endpoint-removed, field-removed, field-renamed, type-changed, parameter-became-required, auth-changed}, and the old value and the new value where both are defined.
+7. WHEN the Spec_Differ reports a Breaking_Change, THE Spec_Differ SHALL include in that report the endpoint path, the HTTP method, the field or parameter name where applicable, the change type from the set {endpoint-removed, field-removed, field-renamed, type-changed, parameter-became-required, auth-changed, server-base-url-changed}, and the old value and the new value where both are defined.
 8. WHEN a difference between the v1 and v2 specs does not match any of the breaking-change conditions in criteria 1 through 6, THE Spec_Differ SHALL NOT report a Breaking_Change for that difference.
 9. WHEN the v2 spec contains an endpoint, field, or parameter that is absent from the v1 spec and requires nothing of existing v1 clients, THE Spec_Differ SHALL NOT report a Breaking_Change.
 
@@ -137,3 +138,16 @@
 3. WHEN the Demo_Fixtures are used as input in deterministic mode, THE Tool SHALL complete the full flow (diff, scan, fix, patch, report) in 60 seconds or less as measured by wall-clock time from start of the diff step to completion of the report step.
 4. WHERE deterministic mode is enabled, THE Tool SHALL produce identical outputs across two consecutive runs of the full flow on the unchanged Demo_Fixtures.
 5. IF the PaymentsAPI v1 or v2 spec cannot be parsed as an OpenAPI document, THEN THE Tool SHALL emit an error indicating which fixture is unparseable and SHALL not proceed to the scan step.
+
+### Requirement 10: Detect and Fix Server Base URL Changes
+
+**User Story:** As a developer, I want the tool to detect when the API's server base URL changes between spec versions and to update my code accordingly, so that my integration points at the correct server after upgrading.
+
+#### Acceptance Criteria
+
+1. WHEN the Server_Base_URL of the v2 spec differs from the Server_Base_URL of the v1 spec (for example `https://api.example.com/v1` changing to `https://api.example.com/v2`), THE Spec_Differ SHALL report a Breaking_Change of severity `critical` with change type `server-base-url-changed` carrying the old Server_Base_URL as the old value and the new Server_Base_URL as the new value, with the old and new values resolved from the first entry of each spec's top-level `servers` field; WHERE a spec's top-level `servers` field is absent, THE Spec_Differ SHALL use the OpenAPI 3.x default Server_Base_URL `/` as that spec's value.
+2. WHEN a Server_Base_URL-changed Breaking_Change is reported, THE Impact_Scanner SHALL search the Target_Repo's analyzable source files (Requirement 3, criterion 2) for references to the old Server_Base_URL and to the old version path segment of that URL (for example `/v1`), and SHALL record each matching file as an Impacted_File per Requirement 3, criterion 3.
+3. WHEN a Server_Base_URL-changed Breaking_Change is reported, THE Fix_Generator SHALL rewrite every occurrence of the old Server_Base_URL in each Impacted_File to the new Server_Base_URL, including occurrences inside string literals, WITHOUT requiring `ANTHROPIC_API_KEY` or any other API credential.
+4. WHEN an occurrence of the old version path segment cannot be uniquely attributed to the old Server_Base_URL (for example the segment also matches unrelated identifiers), THE Fix_Generator SHALL leave that occurrence unchanged and SHALL record an entry in the Report containing the file path, the line number, the matched text, and the reason the occurrence was not rewritten.
+5. THE Fix_Generator SHALL include every server-base-url rewrite in the Patch as a hunk in the affected Impacted_File, and THE Report_Writer SHALL include an entry for the `server-base-url-changed` Breaking_Change listing each rewritten occurrence and each unrewritten occurrence recorded under criterion 4.
+6. WHEN the Server_Base_URL is identical in both spec versions, THE Spec_Differ SHALL NOT report a `server-base-url-changed` Breaking_Change, and THE Fix_Generator SHALL make no edits related to the Server_Base_URL.

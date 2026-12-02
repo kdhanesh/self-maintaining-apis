@@ -34,6 +34,12 @@ All source code, tests, demo fixtures, the web UI, documentation and deploy conf
 - **Property tests came from the plan.** `conventions.md` and `tasks.md` asked for Hypothesis tests
   of diff soundness, fix safety and determinism.
 
+## Verified against real GitHub
+
+The PR flow opened
+[a real pull request](https://github.com/kdhanesh/selfmaintaining-demo-shop/pull/1) on a small
+demo repository.
+
 ## Where the build departed from the spec and steering
 
 - `Impact` carries `change_refs`, so each fix and report entry can be traced to its change.
