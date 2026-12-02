@@ -10,6 +10,10 @@ a rule-based code rewriter, an optional LLM pass and GitHub PR automation, stitc
 **No API key is needed.** The default mode is deterministic: the same input gives byte-identical
 output.
 
+**Live demo:** <https://self-maintaining-apis-99jg.onrender.com> (no sign-in). It runs on a free
+host that sleeps when idle, so the first load can take a minute. Press **Analyze**, then
+**Open PR**.
+
 ## 60-second demo
 
 ```bash
