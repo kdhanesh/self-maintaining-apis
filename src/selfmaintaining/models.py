@@ -48,11 +48,25 @@ class BreakingChange:
         return f"{self.change_type.value}|{self.method} {self.path}|{self.location or ''}|{self.field or ''}"
 
     @property
+    def group_key(self) -> tuple[str | None, ...]:
+        """Identity for "the same breaking change seen on several endpoints".
+
+        Body and parameter-type fixes are the same rewrite whichever endpoint reported them;
+        removed endpoints and newly-required parameters are specific to one endpoint.
+        """
+        if self.change_type in (ChangeType.ENDPOINT_REMOVED, ChangeType.PARAM_BECAME_REQUIRED):
+            return (self.change_type.value, self.method, self.path, self.field)
+        return (
+            self.change_type.value, self.location, self.field, self.old_name,
+            self.new_name, self.old_value, self.new_value,
+        )
+
+    @property
     def sort_key(self) -> tuple[str, str, str, str, str]:
         return (self.path, self.method, self.location or "", self.field or "", self.change_type.value)
 
-    def describe(self) -> str:
-        where = f"{self.method} {self.path}".strip()
+    def describe(self, multi_endpoint: bool = False) -> str:
+        where = "several endpoints" if multi_endpoint else f"{self.method} {self.path}".strip()
         match self.change_type:
             case ChangeType.ENDPOINT_REMOVED:
                 return f"Endpoint removed: {where}"
@@ -139,9 +153,22 @@ class PipelineResult:
     spec_v1: str
     spec_v2: str
     repo: str
+    api_name: str = "API"
+    version_from: str = "v1"
+    version_to: str = "v2"
     changes: tuple[BreakingChange, ...] = ()
     impacts: tuple[Impact, ...] = ()
     fixes: FixResult = field(default_factory=FixResult)
     patch: str = ""
     report: str = ""
     pr_body: str = ""
+
+
+def group_changes(
+    changes: "list[BreakingChange] | tuple[BreakingChange, ...]",
+) -> list[tuple[BreakingChange, list[BreakingChange]]]:
+    """Collapse identical changes reported on several endpoints; order follows first sight."""
+    groups: dict[tuple[str | None, ...], list[BreakingChange]] = {}
+    for c in changes:
+        groups.setdefault(c.group_key, []).append(c)
+    return [(members[0], members) for members in groups.values()]

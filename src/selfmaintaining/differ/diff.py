@@ -151,6 +151,29 @@ def _schemes(doc: dict[str, Any]) -> dict[str, str]:
     return {str(name): _scheme_descriptor(_resolve(doc, s)) for name, s in raw.items()}
 
 
+def _last_static(path: str) -> str:
+    segs = [x for x in path.split("/") if x and not x.startswith("{")]
+    return segs[-1].lower().rstrip("s") if segs else ""
+
+
+def _replacement_hint(
+    path: str,
+    method: str,
+    old_ops: dict[tuple[str, str], Any],
+    new_ops: dict[tuple[str, str], Any],
+) -> str | None:
+    """Single v2-only endpoint with the same method and last path word (refund ~ refunds)."""
+    stem = _last_static(path)
+    if not stem:
+        return None
+    found = [
+        f"{m} {p}"
+        for (p, m) in sorted(new_ops)
+        if (p, m) not in old_ops and m == method and _last_static(p) == stem
+    ]
+    return found[0] if len(found) == 1 else None
+
+
 # --------------------------------------------------------------------------- rules
 def _diff_fields(
     path: str, method: str, location: str, old: dict[str, TypeSet], new: dict[str, TypeSet]
@@ -290,7 +313,15 @@ def diff_specs(v1: Spec, v2: Spec) -> list[BreakingChange]:
     for key in sorted(ops1):
         path, method = key
         if key not in ops2:
-            changes.append(BreakingChange(ChangeType.ENDPOINT_REMOVED, Severity.CRITICAL, path, method))
+            changes.append(
+                BreakingChange(
+                    ChangeType.ENDPOINT_REMOVED,
+                    Severity.CRITICAL,
+                    path,
+                    method,
+                    replacement=_replacement_hint(path, method, ops1, ops2),
+                )
+            )
             continue
         (item1, op1), (item2, op2) = ops1[key], ops2[key]
         for location in ("request", "response"):

@@ -27,7 +27,7 @@ paths:
               type: object
               required: [amount, currency, customer_id]
               properties:
-                amount: { type: string, description: "Decimal amount as a string, e.g. \"12.50\"" }
+                amount: { type: string, description: "Amount in minor units, sent as a string (e.g. \"1250\")" }
                 currency: { type: string }
                 customer_id: { type: string }
       responses:

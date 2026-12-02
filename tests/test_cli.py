@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+from selfmaintaining.cli import main
+
+DEMO = Path(__file__).resolve().parent.parent / "demo"
+ARGS = ["--spec-v1", str(DEMO / "paymentsapi_v1.yaml"), "--spec-v2", str(DEMO / "paymentsapi_v2.yaml"),
+        "--repo", str(DEMO / "sample_app")]
+
+
+def test_cli_deterministic_run_in_clean_env(tmp_path: Path, capsys) -> None:
+    assert main([*ARGS, "--out-dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "impacted files   : 2" in out
+    assert (tmp_path / "patch.diff").read_text().startswith("diff --git")
+    assert list(tmp_path.glob("pr-body-*.md"))
+
+
+def test_cli_repeated_runs_are_byte_identical(tmp_path: Path) -> None:
+    for name in ("one", "two"):
+        assert main([*ARGS, "--out-dir", str(tmp_path / name)]) == 0
+    for f in ("patch.diff", "report.md"):
+        assert (tmp_path / "one" / f).read_bytes() == (tmp_path / "two" / f).read_bytes()
+
+
+def test_cli_bad_input_exits_nonzero_with_message(tmp_path: Path, capsys) -> None:
+    code = main(["--spec-v1", str(tmp_path / "nope.yaml"), *ARGS[2:], "--out-dir", str(tmp_path)])
+    assert code == 2 and "nope.yaml" in capsys.readouterr().err
+
+
+def test_cli_llm_flag_without_key_still_succeeds_and_notes_it(tmp_path: Path) -> None:
+    assert main([*ARGS, "--llm", "--out-dir", str(tmp_path)]) == 0
+    assert "ANTHROPIC_API_KEY is not set" in (tmp_path / "report.md").read_text()
+
+
+def test_entry_point_subprocess_without_any_keys(tmp_path: Path) -> None:
+    done = subprocess.run([sys.executable, "-m", "selfmaintaining", *ARGS, "--out-dir", str(tmp_path)],
+                          capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    assert done.returncode == 0, done.stderr
+    assert "anthropic" not in done.stdout.lower()
+
+
+def test_default_mode_never_imports_anthropic(tmp_path: Path) -> None:
+    code = ("import sys; from selfmaintaining.cli import main; "
+            f"main({ARGS!r} + ['--out-dir', {str(tmp_path)!r}]); "
+            "assert 'anthropic' not in sys.modules, 'anthropic imported in default mode'")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    assert done.returncode == 0, done.stderr

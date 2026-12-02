@@ -23,74 +23,74 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     - Valid JSON/YAML files, URL fetch via mocked httpx (success and each failure class), each error class, version gate
     - _Requirements: 1.1–1.5_
 
-- [ ] 3. Spec differ (`differ/diff.py`)
+- [x] 3. Spec differ (`differ/diff.py`)
   - [x] 3.1 Implement `diff_specs(v1, v2)` with the six breaking-change rules
     - Endpoint removed (critical), field removed (major), field renamed (major, type-preserving matching in sorted order), type changed (major, with widening exemption), parameter became required (major), auth scheme changed (critical); each change carries type, severity, endpoint, method, field, old/new values; v2 additions and non-breaking differences produce nothing; deterministic sorted output
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
   - [x]* 3.2 Write unit tests for the differ
     - One example per change type and severity, widening exemption, param became-optional no-change, v2 additions, auth changes
     - _Requirements: 2.1–2.9_
-  - [ ]* 3.3 Write property tests for the differ
+  - [x]* 3.3 Write property tests for the differ
     - **Property 1: Diff soundness** — every reported Breaking_Change corresponds to a real v1→v2 difference matching one of the six rules; **Property 2: v2-addition non-breaking** — synthetic v2 additions never produce a Breaking_Change
     - **Validates: Requirements 2.1–2.9**
 
-- [ ] 4. Impact scanner (`scanner/scanner.py`)
-  - [ ] 4.1 Implement `scan_repo(repo_path, changes)`
+- [x] 4. Impact scanner (`scanner/scanner.py`)
+  - [x] 4.1 Implement `scan_repo(repo_path, changes)`
     - Walk repo, filter `.py/.js/.jsx/.ts/.tsx`, line-based regex matching on endpoint paths (literal, prefix, last segment) and field names (word-boundary), record Impact entries with first line, match count, per-match (line, text); sorted (path, line); RepoScanError on inaccessible path
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
-  - [ ]* 4.2 Write unit tests for the scanner
+  - [x]* 4.2 Write unit tests for the scanner
     - Extension filtering, line-number accuracy, zero-match success, inaccessible repo
     - _Requirements: 3.2–3.6_
-  - [ ]* 4.3 Write performance smoke test
+  - [x]* 4.3 Write performance smoke test
     - 1,000 synthetic source files in `tmp_path`, scan under 30 s
     - _Requirements: 3.4_
 
-- [ ] 5. Deterministic fixer (`fixer/edits.py`, `fixer/deterministic.py`)
-  - [ ] 5.1 Implement per-language rewrite primitives in `edits.py`
+- [x] 5. Deterministic fixer (`fixer/edits.py`, `fixer/deterministic.py`)
+  - [x] 5.1 Implement per-language rewrite primitives in `edits.py`
     - Python: `ast`-based reference finding plus conservative word-boundary rewrite excluding string literals and comments; JS/TS: quote- and comment-aware line-based rewrite; post-edit validation (`ast.parse` / brace-quote balance) with revert-and-record on failure
     - _Requirements: 4.1, 4.2_
-  - [ ] 5.2 Implement `generate_fixes` deterministic rules in `deterministic.py`
+  - [x] 5.2 Implement `generate_fixes` deterministic rules in `deterministic.py`
     - Rename/replace rewrites; type-adaptation mapping (scalar→array wrap, array→scalar unwrap, numeric→string cast, string→numeric parse; other pairs unfixable); newly required parameter placeholders (`""`/`0`/`false`/`null` by type) flagged `manual_review`; unfixable entries recorded with change id, file, line range, reason; no credentials anywhere in the path
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
-  - [ ]* 5.3 Write unit tests for the fixer
+  - [x]* 5.3 Write unit tests for the fixer
     - Each rewrite rule per language, placeholder typing, unfixable type pairs, comment/string-literal exclusion, edit-revert on parse failure
     - _Requirements: 4.1–4.6_
-  - [ ]* 5.4 Write property tests for the fixer
+  - [x]* 5.4 Write property tests for the fixer
     - **Property 3: Fix safety** — after a rename edit, no syntactic reference to the old name remains and the file still parses; **Property 4: Fix determinism** — identical inputs produce byte-identical edits
     - **Validates: Requirements 4.1, 4.2, 4.3, 4.6_
 
-- [ ] 6. Patch and report writers (`patcher/patcher.py`, `report/writer.py`)
-  - [ ] 6.1 Implement `build_patch` with `difflib.unified_diff`
+- [x] 6. Patch and report writers (`patcher/patcher.py`, `report/writer.py`)
+  - [x] 6.1 Implement `build_patch` with `difflib.unified_diff`
     - One hunk set per modified file, files sorted by path, `a/`/`b/` prefixes, no timestamps, empty patch (zero hunks) when no fixes
     - _Requirements: 6.1, 6.2_
-  - [ ] 6.2 Implement `write_report` Markdown output
+  - [x] 6.2 Implement `write_report` Markdown output
     - Summary by severity, per-change entries (with no-impacted-code statements), impacted files, proposed fixes with `MANUAL REVIEW REQUIRED` labels, no-changes-proposed statement on empty patch
     - _Requirements: 6.2, 6.3, 6.4, 6.5_
-  - [ ]* 6.3 Write unit tests for patcher and report writer
+  - [x]* 6.3 Write unit tests for patcher and report writer
     - Hunk-per-file, empty patch, all report sections, labels
     - _Requirements: 6.1–6.5_
 
-- [ ] 7. PR opener (`pr/opener.py`)
-  - [ ] 7.1 Implement `open_pr`
+- [x] 7. PR opener (`pr/opener.py`)
+  - [x] 7.1 Implement `open_pr`
     - Token set: derive remote via `git remote get-url origin`, branch, `git apply`, commit, push, `POST /repos/{owner}/{repo}/pulls` via httpx within a 120 s budget, PR body with dependency name, versions, impact summary; failure (auth / repo-access / unspecified) falls back to local PR body file without modifying the repo. Token unset: write `pr-body-<dependency>.md` and return the absolute path (success path). No report and no token: no action, "no pull request content to publish"
     - _Requirements: 7.1, 7.2, 7.3, 7.4_
-  - [ ]* 7.2 Write unit tests for the PR opener
+  - [x]* 7.2 Write unit tests for the PR opener
     - No token → body file + absolute path; token set → mocked httpx (success, each failure category); no report + no token → no action
     - _Requirements: 7.1–7.4_
 
-- [ ] 8. Demo fixtures (`demo/`)
+- [x] 8. Demo fixtures (`demo/`)
   - [x] 8.1 Create PaymentsAPI v1/v2 OpenAPI specs and sample app
     - Two valid OpenAPI 3.x specs whose differences exercise every Breaking_Change type at least once; sample Python + JS app calling every v1 endpoint and referencing every removed/changed field, nothing outside the v1 spec; self-contained, no code shared with `src/`
     - _Requirements: 9.1, 9.2, 9.5_
-  - [ ]* 8.2 Write end-to-end test on the fixtures
+  - [x]* 8.2 Write end-to-end test on the fixtures
     - Full flow on a `tmp_path` copy of the sample app: expected change set, impacted files, patch contains expected rewrites, report text, wall clock under 60 s; no credentials set
     - _Requirements: 9.3, 9.4, 9.5_
 
-- [ ] 9. CLI and orchestrator (`cli.py`, `__main__.py`)
-  - [ ] 9.1 Implement the pipeline orchestrator and CLI wiring
+- [x] 9. CLI and orchestrator (`cli.py`, `__main__.py`)
+  - [x] 9.1 Implement the pipeline orchestrator and CLI wiring
     - Shared `run_pipeline(spec_v1, spec_v2, repo, llm, out_dir)` used later by the web UI; argparse flags `--spec-v1 --spec-v2 --repo [--llm] [--out-dir]`; writes `patch.diff`, `report.md`, PR body file to out dir; exit 0 even with zero fixes, non-zero with message on load/validation errors; user-facing printing only in the CLI, `logging` elsewhere
     - _Requirements: 1.2–1.5, 6.1–6.3, 7.2, 7.4, 4.5_
-  - [ ]* 9.2 Write CLI integration tests (deterministic mode, clean environment)
+  - [x]* 9.2 Write CLI integration tests (deterministic mode, clean environment)
     - Deterministic full run on demo fixtures via subprocess / entry point; repeated-run byte-identical patch and report
     - _Requirements: 4.5, 9.3, 9.4_
 
