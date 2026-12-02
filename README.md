@@ -14,6 +14,8 @@ output.
 host that sleeps when idle, so the first load can take a minute. Press **Analyze**, then
 **Open PR**.
 
+**Video (1:30):** <https://youtu.be/OvK7Cs_4tz0>
+
 ## 60-second demo
 
 ```bash

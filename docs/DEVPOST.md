@@ -86,6 +86,7 @@ python, fastapi, javascript, openapi, github-api, pytest, hypothesis, kiro, clau
 
 ## Try it
 
+- Video: https://youtu.be/OvK7Cs_4tz0
 - Live demo: https://self-maintaining-apis-99jg.onrender.com
 - Source: https://github.com/kdhanesh/self-maintaining-apis
 - A pull request opened by the tool: https://github.com/kdhanesh/selfmaintaining-demo-shop/pull/1

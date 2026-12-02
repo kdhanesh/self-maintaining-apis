@@ -11,7 +11,7 @@ This project was built with two tools: **Kiro** for planning and project rules, 
 | Design | `.kiro/specs/self-maintaining-apis/design.md` | Module layout, interfaces, data models, error and testing strategy |
 | Task plan | `.kiro/specs/self-maintaining-apis/tasks.md` | 15 tasks with a dependency graph |
 | Steering | `.kiro/steering/tech.md`, `structure.md`, `conventions.md` | Stack, folder layout, code and testing rules, and the no-API-key rule |
-| Agent hook | `.kiro/hooks/run-tests-on-save.json` | Runs `pytest` when a Python file in `src/` or `tests/` is saved |
+| Agent hook | `.kiro/hooks/run-tests-on-save.json` | Configured to run `pytest` when a Python file in `src/` or `tests/` is saved |
 
 The spec prompt and the hook's field values were drafted with Claude Code's help, then entered into
 Kiro by the author. Kiro's agent wrote the spec and steering documents.
@@ -58,6 +58,11 @@ demo repository.
   recorded LLM suggestions for key-free demos, and path and URL limits on the web API.
 - The PR flow is stricter than designed (clean tree required, only patched files committed).
 - `structure.md` asks for tests in folders mirroring the package; they are flat `tests/test_*.py`.
+
+## About the video
+
+Claude Code assembled the video: it recorded the live site with a headless browser and added an
+AI-generated narration (ElevenLabs). The Kiro view in it is the author's own screenshot.
 
 ## About the LLM suggestions in the demo
 
