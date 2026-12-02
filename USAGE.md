@@ -1,0 +1,49 @@
+# How Kiro was used
+
+This project was built with two tools: **Kiro** for planning and project rules, and **Claude Code**
+(running in a terminal) for implementation. This file records the split honestly.
+
+## What Kiro generated (everything under `.kiro/`)
+
+| Artifact | Path | Notes |
+|---|---|---|
+| Requirements | `.kiro/specs/self-maintaining-apis/requirements.md` | 9 requirements with acceptance criteria |
+| Design | `.kiro/specs/self-maintaining-apis/design.md` | Module layout, interfaces, data models, error and testing strategy |
+| Task plan | `.kiro/specs/self-maintaining-apis/tasks.md` | 13 tasks with a dependency graph |
+| Steering | `.kiro/steering/stack.md`, `code-style.md`, `testing.md`, `no-api-key-default.md` | Rules applied to all later work |
+| Agent hook | `.kiro/hooks/run-tests-on-save.json` | Runs `pytest` when a Python file in `src/` or `tests/` is saved |
+
+The spec prompt and the hook's field values were drafted with Claude Code's help, then entered into
+Kiro by the author. Kiro's agent wrote the spec and steering documents.
+
+## What Claude Code wrote
+
+All source code, tests, demo fixtures, the web UI, documentation and deploy config. No task in
+`tasks.md` was executed by Kiro's agent. Claude Code implemented them and ticked the checkboxes.
+
+## How the Kiro spec shaped the code
+
+- **The spec was the contract.** Module layout, function signatures, dataclasses, exception types
+  and the PR fallback behaviour follow `design.md`. Tests are written against the acceptance
+  criteria in `requirements.md`.
+- **Steering became enforced behaviour.** `no-api-key-default.md` led to the lazy `anthropic`
+  import, tests that run with credentials removed, and a test asserting the SDK is never loaded in
+  default mode. The determinism rule in `code-style.md` led to byte-identical output tests.
+- **Property tests came from the plan.** `testing.md` and `tasks.md` asked for Hypothesis tests of
+  diff soundness, fix safety and determinism.
+
+## Where the build departed from the spec
+
+- `Impact` carries `change_refs`, so each fix and report entry can be traced to its change.
+- A newly added required parameter counts as breaking, not only optional-to-required.
+- The fixer also rewrites string literals that are exactly a field name used as a key.
+- Added after the plan: the API-key-to-bearer rewrite, a replacement hint for removed endpoints,
+  recorded LLM suggestions for key-free demos, and path and URL limits on the web API.
+- The PR flow is stricter than designed (clean tree required, only patched files committed).
+
+## About the LLM suggestions in the demo
+
+No Anthropic API key was used. The suggestions shown without a key are stored in
+`demo/llm_fixtures/`, were authored by Claude Code during development, and are labelled as recorded
+in the UI and report. The live LLM path is tested with a stub client only; it has not been run
+against the real API.
