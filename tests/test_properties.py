@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import keyword
 import re
 
 from hypothesis import given, settings
@@ -77,7 +78,9 @@ def test_property_2_v2_additions_never_breaking(req, resp, extra_req, extra_resp
     assert diff_specs(_spec(req, resp), _spec(v2_req, v2_resp, new_endpoint)) == []
 
 
-_IDENT = st.from_regex(r"[a-z][a-z0-9_]{0,8}", fullmatch=True).filter(lambda s: s not in {"old", "new"})
+_IDENT = st.from_regex(r"[a-z][a-z0-9_]{0,8}", fullmatch=True).filter(
+    lambda s: s not in {"old", "new"} and not keyword.iskeyword(s) and not keyword.issoftkeyword(s)
+)
 _TEMPLATES = [
     '{v} = {o}["old"]', '{v} = {o}.get("old")', '{v} = {o}.old', 'print({o}["old"], {o}["keep"])',
     '{v} = {{"old": 1}}', "{v} = 1  # {o}['old'] in comment",
