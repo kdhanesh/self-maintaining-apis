@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests on save",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "cd /home/kannaya/threads/thread6/hacathons/kiroween && .venv/bin/pytest -q"
+      },
+      "description": "When a Python file in src/ or tests/ is saved, run .venv/bin/pytest -q.",
+      "matcher": "(src|tests)/.*\\.py$",
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}
