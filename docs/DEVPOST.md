@@ -58,8 +58,8 @@ help and entered into Kiro by me.
 
 ## Challenges
 
-- Fixing code without guessing. Every edit is re-parsed before it is accepted, and uncertain cases
-  are flagged for a person.
+- Fixing code without guessing. Every edit is syntax-checked before it is accepted (a full parse for
+  Python, bracket and quote balance for JavaScript), and uncertain cases are flagged for a person.
 - Making the pull request step safe. A review found that an early version could have pushed
   untracked files from the target repository. It now requires a clean tree and commits only the
   files it patched.
