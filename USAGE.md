@@ -10,7 +10,7 @@ This project was built with two tools: **Kiro** for planning and project rules, 
 | Requirements | `.kiro/specs/self-maintaining-apis/requirements.md` | 9 requirements with acceptance criteria |
 | Design | `.kiro/specs/self-maintaining-apis/design.md` | Module layout, interfaces, data models, error and testing strategy |
 | Task plan | `.kiro/specs/self-maintaining-apis/tasks.md` | 13 tasks with a dependency graph |
-| Steering | `.kiro/steering/stack.md`, `code-style.md`, `testing.md`, `no-api-key-default.md` | Rules applied to all later work |
+| Steering | `.kiro/steering/tech.md`, `structure.md`, `conventions.md` | Stack, folder layout, code and testing rules, and the no-API-key rule |
 | Agent hook | `.kiro/hooks/run-tests-on-save.json` | Runs `pytest` when a Python file in `src/` or `tests/` is saved |
 
 The spec prompt and the hook's field values were drafted with Claude Code's help, then entered into
@@ -26,13 +26,15 @@ All source code, tests, demo fixtures, the web UI, documentation and deploy conf
 - **The spec was the contract.** Module layout, function signatures, dataclasses, exception types
   and the PR fallback behaviour follow `design.md`. Tests are written against the acceptance
   criteria in `requirements.md`.
-- **Steering became enforced behaviour.** `no-api-key-default.md` led to the lazy `anthropic`
-  import, tests that run with credentials removed, and a test asserting the SDK is never loaded in
-  default mode. The determinism rule in `code-style.md` led to byte-identical output tests.
-- **Property tests came from the plan.** `testing.md` and `tasks.md` asked for Hypothesis tests of
-  diff soundness, fix safety and determinism.
+- **Steering became enforced behaviour.** The no-API-key hard rule in `conventions.md` led to the
+  lazy `anthropic` import, tests that run with credentials removed, and a test asserting the SDK is
+  never loaded in default mode. Its determinism rule led to byte-identical output tests.
+- **Layout came from steering.** `structure.md` and `tech.md` set the `src/selfmaintaining/`
+  packages and the no-framework, no-build-step web page.
+- **Property tests came from the plan.** `conventions.md` and `tasks.md` asked for Hypothesis tests
+  of diff soundness, fix safety and determinism.
 
-## Where the build departed from the spec
+## Where the build departed from the spec and steering
 
 - `Impact` carries `change_refs`, so each fix and report entry can be traced to its change.
 - A newly added required parameter counts as breaking, not only optional-to-required.
@@ -40,6 +42,7 @@ All source code, tests, demo fixtures, the web UI, documentation and deploy conf
 - Added after the plan: the API-key-to-bearer rewrite, a replacement hint for removed endpoints,
   recorded LLM suggestions for key-free demos, and path and URL limits on the web API.
 - The PR flow is stricter than designed (clean tree required, only patched files committed).
+- `structure.md` asks for tests in folders mirroring the package; they are flat `tests/test_*.py`.
 
 ## About the LLM suggestions in the demo
 
