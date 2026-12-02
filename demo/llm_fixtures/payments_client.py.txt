@@ -1,0 +1,50 @@
+"""Tiny checkout backend written against PaymentsAPI v1 (demo fixture)."""
+
+import os
+
+import requests
+
+BASE_URL = "https://api.paymentsapi.example/v2"
+API_KEY = os.environ.get("PAYMENTS_API_KEY", "test-key")
+
+
+def _headers():
+    return {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
+
+
+def create_payment(amount_cents, currency, customer_id):
+    body = {"amount": str(amount_cents), "currency": currency, "customer_id": customer_id}
+    resp = requests.post(f"{BASE_URL}/payments", json=body, headers=_headers())
+    resp.raise_for_status()
+    return resp.json()
+
+
+def get_payment(payment_id):
+    resp = requests.get(f"{BASE_URL}/payments/{payment_id}", headers=_headers())
+    resp.raise_for_status()
+    return resp.json()
+
+
+def list_payments(limit=20):
+    resp = requests.get(f"{BASE_URL}/payments", params={"currency": "", "limit": limit}, headers=_headers())  # TODO(selfmaintaining): 'currency' is now required, confirm this value
+    resp.raise_for_status()
+    return resp.json()
+
+
+def refund_payment(payment_id):
+    # v2 replaced POST /payments/{id}/refund with POST /refunds
+    resp = requests.post(f"{BASE_URL}/refunds", json={"payment_id": payment_id}, headers=_headers())
+    resp.raise_for_status()
+    return resp.json()
+
+
+def list_cards(customer_id):
+    resp = requests.get(f"{BASE_URL}/customers/{customer_id}/cards", headers=_headers())
+    resp.raise_for_status()
+    return resp.json()
+
+
+def describe(payment):
+    cents = int(payment["amount"])
+    line = f'{payment["id"]} for customer {payment["customer_ref"]} at {payment["created"]}: {cents} cents'
+    return line

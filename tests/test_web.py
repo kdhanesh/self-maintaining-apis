@@ -43,7 +43,8 @@ def test_index_and_static_assets_served(client) -> None:
 
 def test_defaults_point_at_demo(client) -> None:
     d = client.get("/api/defaults").json()
-    assert d["repo_path"] == "demo/sample_app" and d["real_pr_enabled"] is False and d["llm_available"] is False
+    assert d["repo_path"] == "demo/sample_app" and d["real_pr_enabled"] is False
+    assert d["llm_mode"] == "recorded"  # no key set; the demo ships recorded suggestions
 
 
 def test_analyze_happy_path_and_polling(client) -> None:
@@ -115,3 +116,12 @@ def test_open_pr_failure_keeps_results_and_reports_error(client, monkeypatch, tm
 
 def test_open_pr_before_run_finishes_is_conflict(client) -> None:
     assert client.post("/api/open-pr", json={"run_id": "missing"}).status_code == 409
+
+
+def test_llm_toggle_returns_labelled_recorded_alternatives(client) -> None:
+    run_id = client.post("/api/analyze", json=_demo_body(llm=True)).json()["run_id"]
+    res = _wait(client, run_id)["result"]
+    assert "no live API call" in res["llm_status"]
+    (alt,) = res["llm_alternatives"]
+    assert alt["file"] == "payments_client.py" and "/refunds" in alt["diff"]
+    assert "Recorded suggestion" in alt["note"]

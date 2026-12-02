@@ -23,7 +23,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from selfmaintaining.errors import SelfMaintainingError
-from selfmaintaining.models import PipelineResult, group_changes
+from selfmaintaining.fixer.llm import recorded_available
+from selfmaintaining.models import FixResult, PipelineResult, group_changes
+from selfmaintaining.patcher.patcher import build_patch
 from selfmaintaining.pipeline import run_pipeline
 from selfmaintaining.pr.opener import open_pr
 
@@ -120,6 +122,10 @@ def serialize(result: PipelineResult) -> dict[str, Any]:
             for u in result.fixes.unfixable
         ],
         "llm_status": result.fixes.llm_status,
+        "llm_alternatives": [
+            {"file": e.file_path, "note": e.note, "diff": build_patch(FixResult(edits=(e,)))}
+            for e in result.fixes.llm_alternatives
+        ],
         "patch": result.patch,
         "report": result.report,
     }
@@ -180,7 +186,8 @@ def create_app() -> FastAPI:
             "repo_path": rel(demo / "sample_app"),
             "urls_enabled": os.environ.get("SELFMAINT_ALLOW_URLS") == "1",
             "real_pr_enabled": bool(os.environ.get("SELFMAINT_ALLOW_REAL_PR") == "1" and os.environ.get("GITHUB_TOKEN")),
-            "llm_available": bool(os.environ.get("ANTHROPIC_API_KEY")),
+            "llm_available": bool(os.environ.get("ANTHROPIC_API_KEY")) or recorded_available(demo / "sample_app"),
+            "llm_mode": "live" if os.environ.get("ANTHROPIC_API_KEY") else ("recorded" if recorded_available(demo / "sample_app") else None),
         }
 
     @app.post("/api/analyze")

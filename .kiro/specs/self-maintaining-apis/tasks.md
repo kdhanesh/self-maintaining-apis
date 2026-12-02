@@ -94,11 +94,11 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     - Deterministic full run on demo fixtures via subprocess / entry point; repeated-run byte-identical patch and report
     - _Requirements: 4.5, 9.3, 9.4_
 
-- [ ] 10. Optional LLM mode (`fixer/llm.py`)
-  - [ ] 10.1 Implement lazy LLM refinement with strict fallback
+- [x] 10. Optional LLM mode (`fixer/llm.py`)
+  - [x] 10.1 Implement lazy LLM refinement with strict fallback
     - `import anthropic` inside the function body, only when `ANTHROPIC_API_KEY` is set and `--llm` enabled; suggestions validated by the same parse checks as deterministic edits; empty/unparsable/failed validation discarded with recorded reason; at most 2 retries, 60 s timeout, then deterministic completion; deterministic fix always present alongside labeled LLM alternatives
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [ ]* 10.2 Write LLM-mode tests with a stub client
+  - [x]* 10.2 Write LLM-mode tests with a stub client
     - Stub/fake client injected; assert fallback on API failure, on invalid suggestion, on timeout; assert key-unset runs never import `anthropic` or make network calls
     - _Requirements: 5.3, 5.4, 5.5, 5.6_
 

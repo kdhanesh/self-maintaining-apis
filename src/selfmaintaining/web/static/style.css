@@ -73,3 +73,7 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .pr-result a { color: var(--accent); }
 .foot { color: var(--muted); font-size: 12.5px; padding-top: 8px; padding-bottom: 36px; }
 @media (max-width: 860px) { .grid3, .cols { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, 1fr); } .tag { display: none; } }
+.badge { font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--minor); border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+.badge.live { color: var(--accent); }
+#llm-diffs .diff { max-height: 360px; }
+#llm-diffs h3 { margin-top: 14px; text-transform: none; letter-spacing: 0; font-size: 13px; }

@@ -1,0 +1,8 @@
+[
+  {
+    "file": "payments_client.py",
+    "suggestion": "payments_client.py.txt",
+    "source_sha256": "2ee1d90a4f79ddb745523968669370b2f6f307452b9413a298e90f2a5c760e83",
+    "note": "Recorded suggestion, authored by Claude Code during development (not a live API call): moves refunds to POST /refunds, drops the removed legacy_flag, bumps the base URL to /v2"
+  }
+]

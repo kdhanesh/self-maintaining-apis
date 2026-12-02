@@ -37,12 +37,19 @@ def run_pipeline(
     fixes: FixResult = generate_fixes(changes, impacts, files)
 
     if llm:
-        if os.environ.get("ANTHROPIC_API_KEY"):
-            from selfmaintaining.fixer.llm import refine_with_llm  # lazy: key-free default never imports it
+        from selfmaintaining.fixer import llm as llm_mod  # safe: the SDK itself is imported lazily inside
 
-            fixes = refine_with_llm(changes, impacts, files, fixes)
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            fixes = llm_mod.refine_with_llm(changes, impacts, files, fixes)
         else:
-            fixes = FixResult(fixes.edits, fixes.unfixable, (), "LLM mode skipped: ANTHROPIC_API_KEY is not set")
+            recorded = llm_mod.recorded_alternatives(repo, files)
+            status = (
+                "LLM mode: no ANTHROPIC_API_KEY set. Showing recorded suggestions written ahead of "
+                "time (no live API call was made)"
+                if recorded
+                else "LLM mode skipped: ANTHROPIC_API_KEY is not set"
+            )
+            fixes = FixResult(fixes.edits, fixes.unfixable, recorded, status)
 
     api_name = _info(s2.document, "title", _info(s1.document, "title", "API"))
     v_from, v_to = _info(s1.document, "version", "v1"), _info(s2.document, "version", "v2")

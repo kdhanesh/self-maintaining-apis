@@ -99,8 +99,7 @@ function renderFiles(d) {
   $("manual-h").hidden = items.length === 0;
 }
 
-function renderDiff(patch) {
-  const pre = $("diff");
+function renderDiff(patch, pre = $("diff")) {
   if (!patch) { pre.replaceChildren(el("span", { class: "l meta-l", text: "No changes proposed." })); return; }
   pre.replaceChildren(...patch.split("\n").map((line) => {
     let cls = "l";
@@ -126,7 +125,22 @@ function render(d) {
   $("open-pr").disabled = empty || !d.patch;
   $("pr-hint").textContent = d.patch ? "" : "Nothing to open: no code changes were proposed.";
   $("pr-result").hidden = true;
-  if (d.llm_status) showError(d.llm_status);
+  renderLLM(d);
+}
+
+function renderLLM(d) {
+  const card = $("llm-card");
+  card.hidden = !(d.llm_status || (d.llm_alternatives || []).length);
+  if (card.hidden) return;
+  const recorded = /recorded/i.test(d.llm_status || "");
+  $("llm-badge").textContent = recorded ? "recorded, not a live call" : "live model output";
+  $("llm-badge").className = `badge${recorded ? "" : " live"}`;
+  $("llm-status").textContent = d.llm_status || "";
+  $("llm-diffs").replaceChildren(...(d.llm_alternatives || []).flatMap((alt) => {
+    const pre = el("pre", { class: "diff", tabindex: "0", "aria-label": `LLM suggestion for ${alt.file}` });
+    renderDiff(alt.diff, pre);
+    return [el("h3", { text: `${alt.file}: ${alt.note}` }), pre];
+  }));
 }
 
 async function poll(runId) {
@@ -222,6 +236,7 @@ async function init() {
     const d = await api("/api/defaults");
     $("spec_v1").value = d.spec_v1; $("spec_v2").value = d.spec_v2; $("repo_path").value = d.repo_path;
     $("llm-wrap").hidden = !d.llm_available;
+    if (d.llm_mode === "recorded") $("llm-wrap").lastChild.textContent = " LLM-assisted mode (recorded demo suggestions)";
     if (!d.urls_enabled) $("inputs-hint").textContent += " Public demo: only the bundled demo files are accepted.";
   } catch (err) { showError(err.message); }
 }

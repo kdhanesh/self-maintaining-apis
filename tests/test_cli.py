@@ -31,9 +31,21 @@ def test_cli_bad_input_exits_nonzero_with_message(tmp_path: Path, capsys) -> Non
     assert code == 2 and "nope.yaml" in capsys.readouterr().err
 
 
-def test_cli_llm_flag_without_key_still_succeeds_and_notes_it(tmp_path: Path) -> None:
+def test_cli_llm_flag_without_key_and_without_fixtures_notes_it(tmp_path: Path) -> None:
+    import shutil
+
+    app = tmp_path / "proj" / "sample_app"  # no sibling llm_fixtures/ here
+    shutil.copytree(DEMO / "sample_app", app, ignore=shutil.ignore_patterns("__pycache__"))
+    args = [*ARGS[:4], "--repo", str(app)]
+    assert main([*args, "--llm", "--out-dir", str(tmp_path / "out")]) == 0
+    assert "ANTHROPIC_API_KEY is not set" in (tmp_path / "out" / "report.md").read_text()
+
+
+def test_cli_llm_flag_without_key_shows_recorded_suggestions_clearly_labelled(tmp_path: Path) -> None:
     assert main([*ARGS, "--llm", "--out-dir", str(tmp_path)]) == 0
-    assert "ANTHROPIC_API_KEY is not set" in (tmp_path / "report.md").read_text()
+    report = (tmp_path / "report.md").read_text()
+    assert "no live API call was made" in report and "LLM-assisted alternatives" in report
+    assert "authored by Claude Code during development" in report
 
 
 def test_entry_point_subprocess_without_any_keys(tmp_path: Path) -> None:
