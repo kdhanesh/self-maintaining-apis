@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: PaymentsAPI (fictional demo)
+  version: "2.0.0"
+servers:
+  - url: https://api.paymentsapi.example/v2
+paths:
+  /payments:
+    get:
+      summary: List payments
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer } }
+        - { name: currency, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+    post:
+      summary: Create a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, customer_id]
+              properties:
+                amount: { type: string, description: "Decimal amount as a string, e.g. \"12.50\"" }
+                currency: { type: string }
+                customer_id: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /payments/{id}:
+    get:
+      summary: Fetch a payment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /refunds:
+    post:
+      summary: Create a refund (replaces POST /payments/{id}/refund)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payment_id: { type: string }
+      responses:
+        "201":
+          description: Refunded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  status: { type: string }
+  /customers/{id}/cards:
+    get:
+      summary: List a customer's saved cards
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    brand: { type: string }
+                    last4: { type: string }
+                    expires: { type: string }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Payment:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string }
+        amount: { type: string }
+        currency: { type: string }
+        customer_ref: { type: string }
+        created: { type: string, format: date-time }
+security:
+  - BearerAuth: []

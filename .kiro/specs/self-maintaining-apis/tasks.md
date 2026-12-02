@@ -6,28 +6,28 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
 
 ## Tasks
 
-- [ ] 1. Project scaffolding, models, and errors
-  - [ ] 1.1 Create package layout, `pyproject.toml` (src layout, editable install), `requirements.txt` / `requirements-dev.txt`
+- [x] 1. Project scaffolding, models, and errors
+  - [x] 1.1 Create package layout, `pyproject.toml` (src layout, editable install), `requirements.txt` / `requirements-dev.txt`
     - Create `src/selfmaintaining/` with empty `differ/`, `scanner/`, `fixer/`, `report/`, `patcher/`, `pr/`, `web/` subpackages, `cli.py`, `__main__.py`
     - Configure `pip install -e .` exposing the CLI; pytest, hypothesis, ruff, mypy in dev requirements
     - _Requirements: 4.5 (no-key default), project conventions_
-  - [ ] 1.2 Implement `models.py` (Severity, ChangeType, Spec, BreakingChange, Match, Impact, Edit, UnfixableChange, FixResult, PRResult, RepoFiles) and `errors.py` (SpecLocationError, SpecFormatError, SpecVersionError, SpecFetchError, RepoScanError, FixValidationError, PRError)
+  - [x] 1.2 Implement `models.py` (Severity, ChangeType, Spec, BreakingChange, Match, Impact, Edit, UnfixableChange, FixResult, PRResult, RepoFiles) and `errors.py` (SpecLocationError, SpecFormatError, SpecVersionError, SpecFetchError, RepoScanError, FixValidationError, PRError)
     - Frozen dataclasses with modern typing; typed exceptions carrying the offending input and reason
     - _Requirements: 2.7 (change record fields), 1.2–1.5 (error classes), 3.6, 7.3_
 
-- [ ] 2. Spec loader (`differ/loader.py`)
-  - [ ] 2.1 Implement `load_spec(location)` and `load_specs(v1, v2)`
+- [x] 2. Spec loader (`differ/loader.py`)
+  - [x] 2.1 Implement `load_spec(location)` and `load_specs(v1, v2)`
     - File or URL resolution (httpx with 10 s timeout, the only default-mode network call), JSON then YAML parse, top-level `openapi >= 3.0.0` validation, ≤50 MB size bound, missing/empty location identification without loading the other
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
-  - [ ]* 2.2 Write unit tests for the loader
+  - [x]* 2.2 Write unit tests for the loader
     - Valid JSON/YAML files, URL fetch via mocked httpx (success and each failure class), each error class, version gate
     - _Requirements: 1.1–1.5_
 
 - [ ] 3. Spec differ (`differ/diff.py`)
-  - [ ] 3.1 Implement `diff_specs(v1, v2)` with the six breaking-change rules
+  - [x] 3.1 Implement `diff_specs(v1, v2)` with the six breaking-change rules
     - Endpoint removed (critical), field removed (major), field renamed (major, type-preserving matching in sorted order), type changed (major, with widening exemption), parameter became required (major), auth scheme changed (critical); each change carries type, severity, endpoint, method, field, old/new values; v2 additions and non-breaking differences produce nothing; deterministic sorted output
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
-  - [ ]* 3.2 Write unit tests for the differ
+  - [x]* 3.2 Write unit tests for the differ
     - One example per change type and severity, widening exemption, param became-optional no-change, v2 additions, auth changes
     - _Requirements: 2.1–2.9_
   - [ ]* 3.3 Write property tests for the differ
@@ -79,7 +79,7 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     - _Requirements: 7.1–7.4_
 
 - [ ] 8. Demo fixtures (`demo/`)
-  - [ ] 8.1 Create PaymentsAPI v1/v2 OpenAPI specs and sample app
+  - [x] 8.1 Create PaymentsAPI v1/v2 OpenAPI specs and sample app
     - Two valid OpenAPI 3.x specs whose differences exercise every Breaking_Change type at least once; sample Python + JS app calling every v1 endpoint and referencing every removed/changed field, nothing outside the v1 spec; self-contained, no code shared with `src/`
     - _Requirements: 9.1, 9.2, 9.5_
   - [ ]* 8.2 Write end-to-end test on the fixtures

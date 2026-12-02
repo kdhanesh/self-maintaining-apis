@@ -1,0 +1,100 @@
+openapi: 3.0.3
+info:
+  title: PaymentsAPI (fictional demo)
+  version: "1.0.0"
+servers:
+  - url: https://api.paymentsapi.example/v1
+paths:
+  /payments:
+    get:
+      summary: List payments
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer } }
+        - { name: currency, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+    post:
+      summary: Create a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, customer_id]
+              properties:
+                amount: { type: integer, description: "Amount in minor units (cents)" }
+                currency: { type: string }
+                customer_id: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /payments/{id}:
+    get:
+      summary: Fetch a payment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /payments/{id}/refund:
+    post:
+      summary: Refund a payment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Refunded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  status: { type: string }
+  /customers/{id}/cards:
+    get:
+      summary: List a customer's saved cards
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    brand: { type: string }
+                    last4: { type: string }
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    Payment:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string }
+        amount: { type: integer }
+        currency: { type: string }
+        customer_id: { type: string }
+        created_at: { type: string, format: date-time }
+        legacy_flag: { type: boolean }
+security:
+  - ApiKeyAuth: []
