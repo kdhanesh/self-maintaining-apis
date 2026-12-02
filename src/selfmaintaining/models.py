@@ -20,6 +20,7 @@ class ChangeType(StrEnum):
     TYPE_CHANGED = "type-changed"
     PARAM_BECAME_REQUIRED = "parameter-became-required"
     AUTH_CHANGED = "auth-changed"
+    SERVER_BASE_URL_CHANGED = "server-base-url-changed"
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,8 @@ class BreakingChange:
                 )
             case ChangeType.PARAM_BECAME_REQUIRED:
                 return f"Parameter '{self.field}' is now required for {where}"
+            case ChangeType.SERVER_BASE_URL_CHANGED:
+                return f"Server base URL changed: {self.old_value} -> {self.new_value}"
             case ChangeType.AUTH_CHANGED:
                 return (
                     f"Authentication scheme '{self.field}' changed: "
@@ -124,7 +127,7 @@ class Edit:
     file_path: str
     old_text: str
     new_text: str
-    rule: str  # rename | type-adapt | param-insert | auth-swap | llm
+    rule: str  # rename | type-adapt | param-insert | auth-swap | base-url | llm
     change_ref: str
     manual_review: bool = False
     note: str = ""

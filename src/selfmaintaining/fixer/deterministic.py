@@ -1,4 +1,4 @@
-"""Deterministic, key-free fix generation: rename / type-adapt / param-insert / auth-swap rules.
+"""Deterministic, key-free fix generation (rename, type, parameter, auth and base URL rules).
 
 Same input always yields byte-identical edits. Anything the rules cannot fix safely is
 recorded as an `UnfixableChange` with file, line range and reason, never silently dropped.
@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 
 from selfmaintaining.errors import FixValidationError
 from selfmaintaining.fixer import edits as ed
+from selfmaintaining.fixer.base_url import rewrite_base_url
 from selfmaintaining.models import (
     BreakingChange,
     ChangeType,
@@ -186,6 +187,27 @@ def generate_fixes(
                             "Call site has no params dict to extend; "
                             "add the required parameter by hand.",
                         )
+
+                case ChangeType.SERVER_BASE_URL_CHANGED:
+                    old_url, new_url = change.old_value or "/", change.new_value or "/"
+                    out, rewritten, skipped = rewrite_base_url(text, old_url, new_url)
+                    where = ", ".join(str(n) for n in rewritten)
+                    apply(
+                        change,
+                        file,
+                        "base-url",
+                        out,
+                        note=f"{old_url} -> {new_url} on line(s) {where}",
+                    )
+                    for item in skipped:
+                        give_up(
+                            change,
+                            file,
+                            [item.line],
+                            f"'{item.matched}' left unchanged: {item.reason}.",
+                        )
+                    if skipped:
+                        continue
 
                 case ChangeType.AUTH_CHANGED:
                     header = auth_header(change)

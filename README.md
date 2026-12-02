@@ -27,8 +27,8 @@ uvicorn selfmaintaining.web.app:app --port 8000
 Open <http://localhost:8000>. The form is pre-filled with a fictional PaymentsAPI v1 to v2 change
 and a small Python + JavaScript app written against v1.
 
-1. Press **Analyze**: 9 distinct breaking changes, 2 impacted files.
-2. Read the diff: renamed response fields, an integer that became a string, a newly required query
+1. Press **Analyze**: 10 distinct breaking changes, 2 impacted files.
+2. Read the diff: the base URL moved to `/v2`, renamed response fields, an integer that became a string, a newly required query
    parameter, and an API-key header that became a bearer token.
 3. Check **Needs a human**: the removed refund endpoint and the deleted `legacy_flag` are reported,
    not guessed.
@@ -70,7 +70,7 @@ flowchart LR
   A[spec v1 + v2] --> D[Spec differ<br/>breaking changes + severity]
   R[(target repo)] --> S[Impact scanner<br/>.py .js .jsx .ts .tsx]
   D --> S
-  S --> F[Deterministic fixer<br/>rename, type adapt,<br/>param insert, auth swap]
+  S --> F[Deterministic fixer<br/>rename, type adapt,<br/>param insert, auth swap, base URL]
   F -. optional .-> L[LLM alternatives<br/>validated, never required]
   F --> V{parses?}
   V -- no --> M[needs a human]
@@ -85,6 +85,7 @@ flowchart LR
 |---|---|---|
 | Endpoint removed | critical | No. Reported, with a likely replacement when there is one |
 | Auth scheme changed | critical | API-key header to bearer token only |
+| Server base URL changed | critical | Replaces the old URL; unclear version segments are flagged |
 | Field renamed | major | Yes: reads for response fields, keys and kwargs for request fields |
 | Type changed (widening is ignored) | major | Wraps between string, number and array |
 | Parameter became required | major | Inserts a typed placeholder, marked for review |
@@ -103,7 +104,8 @@ This is a hackathon MVP. Review every patch before merging.
 - Matching and rewriting are text patterns, not full data-flow analysis. A field name that is also
   used for something unrelated in an impacted file can be rewritten.
 - A required parameter is inserted only where the call has a `params` dictionary on the same line.
-- Server URL changes (such as `/v1` to `/v2`) are not detected yet.
+- Server URL changes are rewritten only for literal `http(s)` URLs, using the first `servers` entry.
+  A lone version segment such as `/v1` is flagged for review unless the same line names the old host.
 
 ## Web app settings
 

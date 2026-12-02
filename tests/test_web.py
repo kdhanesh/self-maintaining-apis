@@ -60,7 +60,7 @@ def test_analyze_happy_path_and_polling(client) -> None:
     assert run["status"] == "done"
     res = run["result"]
     assert res["api_name"].startswith("PaymentsAPI")
-    assert len(res["changes"]) == 9 and res["change_count"] == 17
+    assert len(res["changes"]) == 10 and res["change_count"] == 18
     assert [i["file"] for i in res["impacts"]] == ["checkout.js", "payments_client.py"]
     assert res["patch"].startswith("diff --git") and res["edits"]
     assert {c["severity"] for c in res["changes"]} == {"critical", "major"}

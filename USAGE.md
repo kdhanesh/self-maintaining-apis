@@ -7,9 +7,9 @@ This project was built with two tools: **Kiro** for planning and project rules, 
 
 | Artifact | Path | Notes |
 |---|---|---|
-| Requirements | `.kiro/specs/self-maintaining-apis/requirements.md` | 9 requirements with acceptance criteria |
+| Requirements | `.kiro/specs/self-maintaining-apis/requirements.md` | 10 requirements with acceptance criteria |
 | Design | `.kiro/specs/self-maintaining-apis/design.md` | Module layout, interfaces, data models, error and testing strategy |
-| Task plan | `.kiro/specs/self-maintaining-apis/tasks.md` | 13 tasks with a dependency graph |
+| Task plan | `.kiro/specs/self-maintaining-apis/tasks.md` | 15 tasks with a dependency graph |
 | Steering | `.kiro/steering/tech.md`, `structure.md`, `conventions.md` | Stack, folder layout, code and testing rules, and the no-API-key rule |
 | Agent hook | `.kiro/hooks/run-tests-on-save.json` | Runs `pytest` when a Python file in `src/` or `tests/` is saved |
 
@@ -18,8 +18,17 @@ Kiro by the author. Kiro's agent wrote the spec and steering documents.
 
 ## What Claude Code wrote
 
-All source code, tests, demo fixtures, the web UI, documentation and deploy config. No task in
-`tasks.md` was executed by Kiro's agent. Claude Code implemented them and ticked the checkboxes.
+Demo fixtures, the web UI, documentation, deploy config, and the source and tests for tasks 1-13.
+Claude Code implemented those tasks and ticked the checkboxes.
+
+## Task 14: written with both
+
+When the demo showed that patched code still called `/v1`, the author used Kiro to add Requirement
+10 and tasks 14-15, then ran task 14 with Kiro's agent. Kiro drafted base URL detection,
+version-segment matching, the rewrite rule and tests, as a separate flow beside the pipeline. While
+doing so it also rewrote shared files, so the run was cancelled before it finished. Claude Code then
+kept the detection and rewrite logic, wired it into the existing differ, scanner, fixer and report,
+dropped the separate flow, rewrote the tests and ticked tasks 14-15.
 
 ## How the Kiro spec shaped the code
 

@@ -3,13 +3,14 @@
 Pure and deterministic: no I/O, sorted iteration, stable output order.
 Covers the six rules from the requirements: endpoint removed, field removed,
 field renamed, type changed (widening exempt), parameter became required, and
-authentication scheme changed.
+authentication scheme changed. A changed server base URL is covered in `base_url.py`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from selfmaintaining.differ.base_url import diff_server_base_url
 from selfmaintaining.models import BreakingChange, ChangeType, Severity, Spec
 
 HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
@@ -332,4 +333,5 @@ def diff_specs(v1: Spec, v2: Spec) -> list[BreakingChange]:
             )
         changes += _diff_params(path, method, _params(d1, item1, op1), _params(d2, item2, op2))
     changes += _diff_auth(d1, d2)
+    changes += diff_server_base_url(d1, d2)
     return sorted(changes, key=lambda c: c.sort_key)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from selfmaintaining.models import BreakingChange, ChangeType
+from selfmaintaining.scanner.base_url import base_url_patterns
 
 _PARAM_SEGMENT = r"(?:\{[^}/]*\}|\$\{[^}/]*\})"
 _AUTH_HEADER_RE = re.compile(r"apiKey\((?:header|query|cookie):([^)]+)\)")
@@ -38,6 +39,8 @@ def auth_header(change: BreakingChange) -> str | None:
 def patterns_for(change: BreakingChange) -> list[re.Pattern[str]]:
     """Regexes whose presence in a source line means that line may be affected by `change`."""
     match change.change_type:
+        case ChangeType.SERVER_BASE_URL_CHANGED:
+            return base_url_patterns(change.old_value or "/")
         case ChangeType.ENDPOINT_REMOVED | ChangeType.PARAM_BECAME_REQUIRED:
             return [path_regex(change.path)]
         case ChangeType.FIELD_RENAMED:
