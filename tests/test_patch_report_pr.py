@@ -14,7 +14,11 @@ from selfmaintaining.pr.opener import open_pr
 from selfmaintaining.report.writer import MANUAL, write_report
 
 DEMO = Path(__file__).resolve().parent.parent / "demo"
-V1, V2, APP = str(DEMO / "paymentsapi_v1.yaml"), str(DEMO / "paymentsapi_v2.yaml"), DEMO / "sample_app"
+V1, V2, APP = (
+    str(DEMO / "paymentsapi_v1.yaml"),
+    str(DEMO / "paymentsapi_v2.yaml"),
+    DEMO / "sample_app",
+)
 
 
 def _edit(path: str, old: str, new: str, **kw) -> Edit:
@@ -28,11 +32,13 @@ def test_empty_patch_when_no_edits() -> None:
 
 
 def test_patch_chains_edits_sorts_files_and_has_no_timestamps() -> None:
-    res = FixResult(edits=(
-        _edit("b.py", "1\n2\n", "1\nTWO\n"),
-        _edit("a.py", "x\n", "y\n"),
-        _edit("b.py", "1\nTWO\n", "ONE\nTWO\n"),
-    ))
+    res = FixResult(
+        edits=(
+            _edit("b.py", "1\n2\n", "1\nTWO\n"),
+            _edit("a.py", "x\n", "y\n"),
+            _edit("b.py", "1\nTWO\n", "ONE\nTWO\n"),
+        )
+    )
     assert net_changes(res.edits)["b.py"] == ("1\n2\n", "ONE\nTWO\n")
     patch = build_patch(res)
     assert patch.index("a/a.py") < patch.index("a/b.py")
@@ -41,15 +47,23 @@ def test_patch_chains_edits_sorts_files_and_has_no_timestamps() -> None:
 
 
 def test_patch_handles_missing_trailing_newline() -> None:
-    assert "\\ No newline at end of file" in build_patch(FixResult(edits=(_edit("a.py", "x", "y"),)))
+    assert "\\ No newline at end of file" in build_patch(
+        FixResult(edits=(_edit("a.py", "x", "y"),))
+    )
 
 
 # ------------------------------------------------------------------ report
 def test_report_sections_and_manual_labels() -> None:
     result = run_pipeline(V1, V2, APP)
     r = result.report
-    for section in ("## Summary", "## Breaking changes", "## Impacted files", "## Proposed fixes",
-                    "## Needs manual work", "## Patch"):
+    for section in (
+        "## Summary",
+        "## Breaking changes",
+        "## Impacted files",
+        "## Proposed fixes",
+        "## Needs manual work",
+        "## Patch",
+    ):
         assert section in r
     assert MANUAL in r
     assert "Possible replacement: `POST /refunds`" in r
@@ -81,7 +95,9 @@ def test_no_content_no_token_does_nothing(tmp_path: Path) -> None:
 
 
 def _git(cwd: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout.strip()
 
 
 @pytest.fixture
@@ -98,29 +114,62 @@ def repo_with_remote(tmp_path: Path) -> Path:
     return work
 
 
-def test_token_flow_branch_commit_push_and_api_call(repo_with_remote: Path, tmp_path: Path, monkeypatch) -> None:
+def test_token_flow_branch_commit_push_and_api_call(
+    repo_with_remote: Path, tmp_path: Path, monkeypatch
+) -> None:
     result = run_pipeline(V1, V2, repo_with_remote)
     calls = {}
 
     def fake_post(url, **kw):
         calls.update(url=url, **kw)
-        return httpx.Response(201, json={"html_url": "https://github.com/owner/demo/pull/7"},
-                              request=httpx.Request("POST", url))
+        return httpx.Response(
+            201,
+            json={"html_url": "https://github.com/owner/demo/pull/7"},
+            request=httpx.Request("POST", url),
+        )
 
     monkeypatch.setattr(httpx, "post", fake_post)
-    res = open_pr(result.patch, result.pr_body, repo_with_remote, "tok", tmp_path / "out", api_name="PaymentsAPI")
+    res = open_pr(
+        result.patch,
+        result.pr_body,
+        repo_with_remote,
+        "tok",
+        tmp_path / "out",
+        api_name="PaymentsAPI",
+    )
     assert res.opened and res.pr_url.endswith("/pull/7")
     assert calls["url"] == "https://api.github.com/repos/owner/demo/pulls"
-    assert calls["json"]["head"] == "selfmaintaining/paymentsapi-api-update" and calls["json"]["base"] == "main"
+    assert (
+        calls["json"]["head"] == "selfmaintaining/paymentsapi-api-update"
+        and calls["json"]["base"] == "main"
+    )
     assert "tok" not in str(calls["json"])
-    assert "selfmaintaining/paymentsapi-api-update" in _git(tmp_path / "owner" / "demo.git", "branch", "--list")
+    assert "selfmaintaining/paymentsapi-api-update" in _git(
+        tmp_path / "owner" / "demo.git", "branch", "--list"
+    )
 
 
-@pytest.mark.parametrize("status,category", [(401, "authentication"), (403, "authentication"), (404, "repo-access"), (500, "unspecified")])
-def test_token_flow_api_failure_falls_back_and_restores_repo(repo_with_remote, tmp_path, monkeypatch, status, category) -> None:
+@pytest.mark.parametrize(
+    "status,category",
+    [(401, "authentication"), (403, "authentication"), (404, "repo-access"), (500, "unspecified")],
+)
+def test_token_flow_api_failure_falls_back_and_restores_repo(
+    repo_with_remote, tmp_path, monkeypatch, status, category
+) -> None:
     result = run_pipeline(V1, V2, repo_with_remote)
-    monkeypatch.setattr(httpx, "post", lambda url, **kw: httpx.Response(status, json={}, request=httpx.Request("POST", url)))
-    res = open_pr(result.patch, result.pr_body, repo_with_remote, "tok", tmp_path / "out", api_name="PaymentsAPI")
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda url, **kw: httpx.Response(status, json={}, request=httpx.Request("POST", url)),
+    )
+    res = open_pr(
+        result.patch,
+        result.pr_body,
+        repo_with_remote,
+        "tok",
+        tmp_path / "out",
+        api_name="PaymentsAPI",
+    )
     assert not res.opened and res.error.startswith(category) and Path(res.body_file).exists()
     assert _git(repo_with_remote, "rev-parse", "--abbrev-ref", "HEAD") == "main"
     assert _git(repo_with_remote, "status", "--porcelain") == ""

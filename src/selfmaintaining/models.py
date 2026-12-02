@@ -45,7 +45,8 @@ class BreakingChange:
     @property
     def ref(self) -> str:
         """Stable identity used to link impacts, edits and report entries."""
-        return f"{self.change_type.value}|{self.method} {self.path}|{self.location or ''}|{self.field or ''}"
+        endpoint = f"{self.method} {self.path}"
+        return f"{self.change_type.value}|{endpoint}|{self.location or ''}|{self.field or ''}"
 
     @property
     def group_key(self) -> tuple[str | None, ...]:
@@ -57,13 +58,24 @@ class BreakingChange:
         if self.change_type in (ChangeType.ENDPOINT_REMOVED, ChangeType.PARAM_BECAME_REQUIRED):
             return (self.change_type.value, self.method, self.path, self.field)
         return (
-            self.change_type.value, self.location, self.field, self.old_name,
-            self.new_name, self.old_value, self.new_value,
+            self.change_type.value,
+            self.location,
+            self.field,
+            self.old_name,
+            self.new_name,
+            self.old_value,
+            self.new_value,
         )
 
     @property
     def sort_key(self) -> tuple[str, str, str, str, str]:
-        return (self.path, self.method, self.location or "", self.field or "", self.change_type.value)
+        return (
+            self.path,
+            self.method,
+            self.location or "",
+            self.field or "",
+            self.change_type.value,
+        )
 
     def describe(self, multi_endpoint: bool = False) -> str:
         where = "several endpoints" if multi_endpoint else f"{self.method} {self.path}".strip()
@@ -165,7 +177,7 @@ class PipelineResult:
 
 
 def group_changes(
-    changes: "list[BreakingChange] | tuple[BreakingChange, ...]",
+    changes: list[BreakingChange] | tuple[BreakingChange, ...],
 ) -> list[tuple[BreakingChange, list[BreakingChange]]]:
     """Collapse identical changes reported on several endpoints; order follows first sight."""
     groups: dict[tuple[str | None, ...], list[BreakingChange]] = {}

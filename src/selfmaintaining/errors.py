@@ -27,7 +27,9 @@ class SpecVersionError(SelfMaintainingError):
     def __init__(self, location: str, found: str | None) -> None:
         self.location = location
         self.found = found
-        what = "missing 'openapi' version field" if found is None else f"unsupported version {found!r}"
+        what = (
+            "missing 'openapi' version field" if found is None else f"unsupported version {found!r}"
+        )
         super().__init__(f"{location}: {what} (OpenAPI 3.0.0 or higher required)")
 
 

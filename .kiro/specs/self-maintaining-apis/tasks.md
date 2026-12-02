@@ -113,11 +113,11 @@ Build the tool as a staged, deterministic pipeline (`load specs → diff → sca
     - Analyze happy path, empty state, run polling, open-pr success and failure, all with mocked pipeline edges and clean environment
     - _Requirements: 8.1–8.6_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Lint, typing, and final verification
-  - [ ] 13.1 Run `ruff` (lint + format) and `mypy` on core modules; fix reported issues
+- [x] 13. Lint, typing, and final verification
+  - [x] 13.1 Run `ruff` (lint + format) and `mypy` on core modules; fix reported issues
     - Whole suite green with clean environment (no `ANTHROPIC_API_KEY`, no `GITHUB_TOKEN`), single-shot pytest run
     - _Requirements: 4.5, 5.3, 9.3, 9.4_
 

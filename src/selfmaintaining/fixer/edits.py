@@ -64,7 +64,7 @@ def map_code(text: str, suffix: str, fn: Callable[[str], str]) -> str:
     out: list[str] = []
     for line in text.splitlines(keepends=True):
         body = line.rstrip("\r\n")
-        eol = line[len(body):]
+        eol = line[len(body) :]
         code, comment = _split_code(body, suffix)
         out.append(fn(code) + comment + eol)
     return "".join(out)
@@ -250,7 +250,7 @@ def insert_param(
     out: list[str] = []
     for line in text.splitlines(keepends=True):
         body = line.rstrip("\r\n")
-        eol = line[len(body):]
+        eol = line[len(body) :]
         code, comment = _split_code(body, suffix)
         if route.search(code) and verb.search(code):
             m = params.search(code)
@@ -258,11 +258,11 @@ def insert_param(
                 missing += 1
             elif re.search(
                 rf"(?<![\w$])[\"']?{re.escape(name)}[\"']?\s*:|(?<![\w$]){re.escape(name)}(?=\s*[,}}])",
-                code[m.end():],
+                code[m.end() :],
             ):
                 pass  # call site already passes the parameter
             else:
-                tail = code[m.end():]
+                tail = code[m.end() :]
                 sep = "" if tail.lstrip().startswith("}") else ", "
                 code = code[: m.end()] + f"{key}: {value}{sep}" + tail
                 if not comment:
@@ -357,7 +357,9 @@ def validate(file_path: str, text: str) -> None:
         try:
             ast.parse(text)
         except SyntaxError as exc:
-            raise FixValidationError(file_path, f"Python syntax error: {exc.msg} (line {exc.lineno})") from exc
+            raise FixValidationError(
+                file_path, f"Python syntax error: {exc.msg} (line {exc.lineno})"
+            ) from exc
     else:
         problem = _balanced(text)
         if problem:

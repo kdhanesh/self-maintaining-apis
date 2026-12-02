@@ -16,7 +16,9 @@ DEMO = Path(__file__).resolve().parent.parent / "demo"
 
 
 def _field_change(name: str) -> BreakingChange:
-    return BreakingChange(ChangeType.FIELD_REMOVED, Severity.MAJOR, "/a", "GET", field=name, location="response")
+    return BreakingChange(
+        ChangeType.FIELD_REMOVED, Severity.MAJOR, "/a", "GET", field=name, location="response"
+    )
 
 
 def test_path_regex_matches_params_but_not_longer_paths() -> None:
@@ -40,7 +42,9 @@ def test_filters_extensions_and_reports_line_numbers(tmp_path: Path) -> None:
 
 
 def test_word_boundaries_and_comments_ignored(tmp_path: Path) -> None:
-    (tmp_path / "a.py").write_text("legacy_other = 1\n# legacy in a comment\nx = 'legacy'  # trailing\n")
+    (tmp_path / "a.py").write_text(
+        "legacy_other = 1\n# legacy in a comment\nx = 'legacy'  # trailing\n"
+    )
     (impact,) = scan_repo(tmp_path, [_field_change("legacy")])
     assert [m.line for m in impact.matches] == [3]
 
@@ -75,7 +79,9 @@ def test_demo_impacts() -> None:
 
 def test_performance_smoke_1000_files(tmp_path: Path) -> None:
     for i in range(1000):
-        (tmp_path / f"m{i}.py").write_text("\n".join(f"v{j} = {j}" for j in range(40)) + "\nlegacy = 1\n")
+        (tmp_path / f"m{i}.py").write_text(
+            "\n".join(f"v{j} = {j}" for j in range(40)) + "\nlegacy = 1\n"
+        )
     start = time.perf_counter()
     impacts = scan_repo(tmp_path, [_field_change("legacy")])
     assert len(impacts) == 1000

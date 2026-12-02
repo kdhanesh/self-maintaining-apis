@@ -7,8 +7,14 @@ from pathlib import Path
 from selfmaintaining.cli import main
 
 DEMO = Path(__file__).resolve().parent.parent / "demo"
-ARGS = ["--spec-v1", str(DEMO / "paymentsapi_v1.yaml"), "--spec-v2", str(DEMO / "paymentsapi_v2.yaml"),
-        "--repo", str(DEMO / "sample_app")]
+ARGS = [
+    "--spec-v1",
+    str(DEMO / "paymentsapi_v1.yaml"),
+    "--spec-v2",
+    str(DEMO / "paymentsapi_v2.yaml"),
+    "--repo",
+    str(DEMO / "sample_app"),
+]
 
 
 def test_cli_deterministic_run_in_clean_env(tmp_path: Path, capsys) -> None:
@@ -41,7 +47,9 @@ def test_cli_llm_flag_without_key_and_without_fixtures_notes_it(tmp_path: Path) 
     assert "ANTHROPIC_API_KEY is not set" in (tmp_path / "out" / "report.md").read_text()
 
 
-def test_cli_llm_flag_without_key_shows_recorded_suggestions_clearly_labelled(tmp_path: Path) -> None:
+def test_cli_llm_flag_without_key_shows_recorded_suggestions_clearly_labelled(
+    tmp_path: Path,
+) -> None:
     assert main([*ARGS, "--llm", "--out-dir", str(tmp_path)]) == 0
     report = (tmp_path / "report.md").read_text()
     assert "no live API call was made" in report and "LLM-assisted alternatives" in report
@@ -49,15 +57,23 @@ def test_cli_llm_flag_without_key_shows_recorded_suggestions_clearly_labelled(tm
 
 
 def test_entry_point_subprocess_without_any_keys(tmp_path: Path) -> None:
-    done = subprocess.run([sys.executable, "-m", "selfmaintaining", *ARGS, "--out-dir", str(tmp_path)],
-                          capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    done = subprocess.run(
+        [sys.executable, "-m", "selfmaintaining", *ARGS, "--out-dir", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        env={"PATH": "/usr/bin:/bin"},
+    )
     assert done.returncode == 0, done.stderr
     assert "anthropic" not in done.stdout.lower()
 
 
 def test_default_mode_never_imports_anthropic(tmp_path: Path) -> None:
-    code = ("import sys; from selfmaintaining.cli import main; "
-            f"main({ARGS!r} + ['--out-dir', {str(tmp_path)!r}]); "
-            "assert 'anthropic' not in sys.modules, 'anthropic imported in default mode'")
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    code = (
+        "import sys; from selfmaintaining.cli import main; "
+        f"main({ARGS!r} + ['--out-dir', {str(tmp_path)!r}]); "
+        "assert 'anthropic' not in sys.modules, 'anthropic imported in default mode'"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}
+    )
     assert done.returncode == 0, done.stderr

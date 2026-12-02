@@ -122,7 +122,9 @@ def _params(
     return merged
 
 
-def _operations(doc: dict[str, Any]) -> dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]]:
+def _operations(
+    doc: dict[str, Any],
+) -> dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]]:
     ops: dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]] = {}
     paths = doc.get("paths") or {}
     for path, item in paths.items():

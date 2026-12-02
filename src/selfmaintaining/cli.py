@@ -20,10 +20,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--spec-v1", required=True, help="old OpenAPI spec (file path or URL)")
     p.add_argument("--spec-v2", required=True, help="new OpenAPI spec (file path or URL)")
     p.add_argument("--repo", required=True, help="local path of the repository to fix")
-    p.add_argument("--llm", action="store_true", help="optional LLM refinement (needs ANTHROPIC_API_KEY)")
-    p.add_argument("--out-dir", default="out", help="where patch.diff, report.md and the PR body go")
-    p.add_argument("--open-pr", action="store_true",
-                   help="open a real PR if GITHUB_TOKEN is set (otherwise only write the PR body file)")
+    p.add_argument(
+        "--llm", action="store_true", help="optional LLM refinement (needs ANTHROPIC_API_KEY)"
+    )
+    p.add_argument(
+        "--out-dir", default="out", help="where patch.diff, report.md and the PR body go"
+    )
+    p.add_argument(
+        "--open-pr",
+        action="store_true",
+        help="open a real PR if GITHUB_TOKEN is set (otherwise only write the PR body file)",
+    )
     return p
 
 
@@ -49,7 +56,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     paths = write_artifacts(result, args.out_dir)
     token = os.environ.get("GITHUB_TOKEN") if args.open_pr else None
-    pr = open_pr(result.patch, result.pr_body, Path(args.repo), token, args.out_dir, api_name=result.api_name)
+    pr = open_pr(
+        result.patch, result.pr_body, Path(args.repo), token, args.out_dir, api_name=result.api_name
+    )
     print(summarize(result))
     print(f"  patch  : {paths['patch']}\n  report : {paths['report']}")
     print(f"  pr     : {pr.pr_url or pr.body_file or pr.message}")

@@ -11,8 +11,18 @@ from selfmaintaining.scanner.patterns import comment_start, patterns_for
 
 SOURCE_SUFFIXES = (".py", ".js", ".jsx", ".ts", ".tsx")
 SKIP_DIRS = {
-    ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
-    ".mypy_cache", ".pytest_cache", ".ruff_cache", ".tox", "out",
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".tox",
+    "out",
 }
 MAX_FILE_BYTES = 1_000_000
 
@@ -53,7 +63,9 @@ def _check_repo(repo_path: Path) -> Path:
     return repo
 
 
-def scan_repo(repo_path: Path | str, changes: list[BreakingChange] | tuple[BreakingChange, ...]) -> list[Impact]:
+def scan_repo(
+    repo_path: Path | str, changes: list[BreakingChange] | tuple[BreakingChange, ...]
+) -> list[Impact]:
     """Scan .py/.js/.jsx/.ts/.tsx files for lines touching any change. Sorted by path."""
     repo = _check_repo(Path(repo_path))
     compiled = [(c, patterns_for(c)) for c in changes]

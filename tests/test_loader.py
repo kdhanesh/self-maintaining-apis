@@ -34,7 +34,9 @@ def test_missing_file(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
-def test_empty_location_identifies_which_and_skips_other(value, tmp_path: Path, monkeypatch) -> None:
+def test_empty_location_identifies_which_and_skips_other(
+    value, tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.setattr(loader, "_read_file", lambda _loc: pytest.fail("must not load"))
     with pytest.raises(SpecLocationError) as exc:
         load_specs(value, "whatever.yaml")
@@ -55,7 +57,10 @@ def test_invalid_content(tmp_path: Path) -> None:
         load_spec(str(scalar))
 
 
-@pytest.mark.parametrize("doc,found", [({"info": {}}, None), ({"openapi": "2.0"}, "2.0"), ({"openapi": "swagger"}, "swagger")])
+@pytest.mark.parametrize(
+    "doc,found",
+    [({"info": {}}, None), ({"openapi": "2.0"}, "2.0"), ({"openapi": "swagger"}, "swagger")],
+)
 def test_version_gate(doc, found, tmp_path: Path) -> None:
     p = tmp_path / "v.json"
     p.write_text(json.dumps(doc))

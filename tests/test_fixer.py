@@ -7,6 +7,7 @@ import pytest
 
 from selfmaintaining.differ.diff import diff_specs
 from selfmaintaining.differ.loader import load_specs
+from selfmaintaining.errors import FixValidationError
 from selfmaintaining.fixer import edits as ed
 from selfmaintaining.fixer.deterministic import generate_fixes
 from selfmaintaining.models import BreakingChange, ChangeType, Impact, Severity
@@ -29,7 +30,14 @@ def test_convert_expr_table() -> None:
 
 
 @pytest.mark.parametrize(
-    "type_name,py,js", [("string", '""', '""'), ("integer", "0", "0"), ("boolean", "False", "false"), ("object", "{}", "{}"), ("weird", "None", "null")]
+    "type_name,py,js",
+    [
+        ("string", '""', '""'),
+        ("integer", "0", "0"),
+        ("boolean", "False", "false"),
+        ("object", "{}", "{}"),
+        ("weird", "None", "null"),
+    ],
 )
 def test_placeholder_typing(type_name, py, js) -> None:
     assert ed.placeholder_for(type_name, ".py") == py
@@ -65,7 +73,12 @@ def test_adapt_reads_wraps_once_and_skips_assignment_targets() -> None:
     src = 'a = p["n"]\nb = p.n\nc = p.get("n")\np["n"] = 3\nd = int(p["n"])\n'
     out = ed.adapt_reads(src, ".py", "n", "string", "integer")
     assert out.splitlines() == [
-        'a = int(p["n"])', "b = int(p.n)", 'c = int(p.get("n"))', 'p["n"] = 3', 'd = int(p["n"])']
+        'a = int(p["n"])',
+        "b = int(p.n)",
+        'c = int(p.get("n"))',
+        'p["n"] = 3',
+        'd = int(p["n"])',
+    ]
     js = ed.adapt_reads("const t = pay.n;\n", ".js", "n", "string", "integer")
     assert js == "const t = parseInt(pay.n, 10);\n"
 
@@ -86,35 +99,53 @@ def test_insert_param_variants() -> None:
     assert "TODO(selfmaintaining)" in out
     again, fixed2, _ = ed.insert_param(out, ".py", "/items", "GET", "currency", "string")
     assert again == out and fixed2 == 0  # idempotent
-    empty, _, _ = ed.insert_param('requests.get(f"{B}/items", params={})\n', ".py", "/items", "GET", "n", "integer")
+    empty, _, _ = ed.insert_param(
+        'requests.get(f"{B}/items", params={})\n', ".py", "/items", "GET", "n", "integer"
+    )
     assert 'params={"n": 0}' in empty
-    nodict, fixed3, missing3 = ed.insert_param('requests.get(f"{B}/items")\n', ".py", "/items", "GET", "n", "integer")
+    nodict, fixed3, missing3 = ed.insert_param(
+        'requests.get(f"{B}/items")\n', ".py", "/items", "GET", "n", "integer"
+    )
     assert (fixed3, missing3) == (0, 1) and "params" not in nodict
-    wrong_verb, f4, m4 = ed.insert_param('requests.post(f"{B}/items", params={})\n', ".py", "/items", "GET", "n", "integer")
+    wrong_verb, f4, m4 = ed.insert_param(
+        'requests.post(f"{B}/items", params={})\n', ".py", "/items", "GET", "n", "integer"
+    )
     assert (f4, m4) == (0, 0)
 
 
 def test_swap_header_python_and_js() -> None:
-    assert ed.swap_api_key_header('h = {"X-API-Key": key, "A": 1}\n', ".py", "X-API-Key") == 'h = {"Authorization": f"Bearer {key}", "A": 1}\n'
-    assert ed.swap_api_key_header('const h = { "X-API-Key": process.env.K };\n', ".js", "X-API-Key") == (
-        'const h = { "Authorization": `Bearer ${process.env.K}` };\n')
+    assert (
+        ed.swap_api_key_header('h = {"X-API-Key": key, "A": 1}\n', ".py", "X-API-Key")
+        == 'h = {"Authorization": f"Bearer {key}", "A": 1}\n'
+    )
+    assert ed.swap_api_key_header(
+        'const h = { "X-API-Key": process.env.K };\n', ".js", "X-API-Key"
+    ) == ('const h = { "Authorization": `Bearer ${process.env.K}` };\n')
 
 
 def test_validation_catches_broken_code() -> None:
     ed.validate("a.py", "x = 1\n")
-    with pytest.raises(Exception):
+    with pytest.raises(FixValidationError):
         ed.validate("a.py", "x = (1\n")
     ed.validate("a.js", "const a = { b: [1, `t${x}`] }; // ) comment\n")
-    with pytest.raises(Exception):
+    with pytest.raises(FixValidationError):
         ed.validate("a.js", "const a = { b: [1 };\n")
-    with pytest.raises(Exception):
+    with pytest.raises(FixValidationError):
         ed.validate("a.js", 'const a = "oops;\n')
 
 
 # ------------------------------------------------------------------ generate_fixes
 def _change(**kw) -> BreakingChange:
-    base = dict(change_type=ChangeType.FIELD_RENAMED, severity=Severity.MAJOR, path="/a", method="GET",
-                field="old", location="response", old_name="old", new_name="new")
+    base = dict(
+        change_type=ChangeType.FIELD_RENAMED,
+        severity=Severity.MAJOR,
+        path="/a",
+        method="GET",
+        field="old",
+        location="response",
+        old_name="old",
+        new_name="new",
+    )
     base.update(kw)
     return BreakingChange(**base)
 
@@ -124,7 +155,13 @@ def _impact(file: str, change: BreakingChange) -> Impact:
 
 
 def test_unsupported_type_pair_is_unfixable() -> None:
-    ch = _change(change_type=ChangeType.TYPE_CHANGED, old_name=None, new_name=None, old_value="boolean", new_value="string")
+    ch = _change(
+        change_type=ChangeType.TYPE_CHANGED,
+        old_name=None,
+        new_name=None,
+        old_value="boolean",
+        new_value="string",
+    )
     files = {"a.py": 'x = p["old"]\n'}
     res = generate_fixes([ch], [_impact("a.py", ch)], files)
     assert not res.edits and len(res.unfixable) == 1
@@ -166,5 +203,8 @@ def test_demo_fixes_are_valid_complete_and_deterministic() -> None:
     js = final["checkout.js"]
     assert "payment.customer_ref" in js and "payment.created}" in js and "String(amount)" in js
     assert "created_at" not in py + js
-    assert {u.change_ref.split("|")[0] for u in first.unfixable} == {"endpoint-removed", "field-removed"}
+    assert {u.change_ref.split("|")[0] for u in first.unfixable} == {
+        "endpoint-removed",
+        "field-removed",
+    }
     assert any(e.manual_review for e in first.edits)

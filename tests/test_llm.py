@@ -57,7 +57,13 @@ def test_valid_suggestion_becomes_labelled_alternative_and_keeps_deterministic_f
 
 def test_invalid_syntax_is_rejected() -> None:
     changes, impacts, files, fixes = _setup()
-    out = refine_with_llm(changes, impacts, files, fixes, client=StubClient(lambda kw: _reply("```python\ndef (:\n```")))
+    out = refine_with_llm(
+        changes,
+        impacts,
+        files,
+        fixes,
+        client=StubClient(lambda kw: _reply("```python\ndef (:\n```")),
+    )
     assert not out.llm_alternatives and "rejected" in out.llm_status
 
 
@@ -74,9 +80,14 @@ def test_api_failure_falls_back_to_deterministic() -> None:
 
 def test_refusal_truncation_and_empty_output_are_recorded() -> None:
     changes, impacts, files, fixes = _setup()
-    for reply, needle in [(_reply("", "refusal"), "declined"), (_reply("```python\nx=1\n```", "max_tokens"), "cut off"),
-                          (_reply("no code here"), "empty or unparsable")]:
-        out = refine_with_llm(changes, impacts, files, fixes, client=StubClient(lambda kw, r=reply: r))
+    for reply, needle in [
+        (_reply("", "refusal"), "declined"),
+        (_reply("```python\nx=1\n```", "max_tokens"), "cut off"),
+        (_reply("no code here"), "empty or unparsable"),
+    ]:
+        out = refine_with_llm(
+            changes, impacts, files, fixes, client=StubClient(lambda kw, r=reply: r)
+        )
         assert not out.llm_alternatives and needle in out.llm_status
 
 
@@ -104,18 +115,30 @@ def test_recorded_suggestion_matches_current_source_and_is_valid() -> None:
 
 def test_stale_recorded_suggestion_is_ignored(tmp_path: Path) -> None:
     proj = tmp_path / "p"
-    shutil.copytree(DEMO / "sample_app", proj / "sample_app", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(
+        DEMO / "sample_app", proj / "sample_app", ignore=shutil.ignore_patterns("__pycache__")
+    )
     shutil.copytree(DEMO / "llm_fixtures", proj / "llm_fixtures")
-    files = {"payments_client.py": (proj / "sample_app" / "payments_client.py").read_text() + "# edited\n"}
+    files = {
+        "payments_client.py": (proj / "sample_app" / "payments_client.py").read_text()
+        + "# edited\n"
+    }
     assert recorded_alternatives(proj / "sample_app", files) == ()
     index = json.loads((proj / "llm_fixtures" / "index.json").read_text())
-    assert index[0]["source_sha256"] != hashlib.sha256(files["payments_client.py"].encode()).hexdigest()
+    assert (
+        index[0]["source_sha256"]
+        != hashlib.sha256(files["payments_client.py"].encode()).hexdigest()
+    )
 
 
 def test_default_mode_never_imports_anthropic_even_with_llm_flag(tmp_path: Path) -> None:
-    code = ("import sys, os; os.environ.pop('ANTHROPIC_API_KEY', None); from selfmaintaining.cli import main; "
-            f"main(['--spec-v1','{DEMO}/paymentsapi_v1.yaml','--spec-v2','{DEMO}/paymentsapi_v2.yaml',"
-            f"'--repo','{DEMO}/sample_app','--llm','--out-dir','{tmp_path}']); "
-            "assert 'anthropic' not in sys.modules")
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+    code = (
+        "import sys, os; os.environ.pop('ANTHROPIC_API_KEY', None); from selfmaintaining.cli import main; "
+        f"main(['--spec-v1','{DEMO}/paymentsapi_v1.yaml','--spec-v2','{DEMO}/paymentsapi_v2.yaml',"
+        f"'--repo','{DEMO}/sample_app','--llm','--out-dir','{tmp_path}']); "
+        "assert 'anthropic' not in sys.modules"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}
+    )
     assert done.returncode == 0, done.stderr

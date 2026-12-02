@@ -26,8 +26,20 @@ def _spec(req: dict[str, str], resp: dict[str, str], extra_paths: dict | None = 
     def props(d: dict[str, str]) -> dict:
         return {k: {"type": v} for k, v in d.items()}
 
-    op = {"requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": props(req)}}}},
-          "responses": {"200": {"content": {"application/json": {"schema": {"type": "object", "properties": props(resp)}}}}}}
+    op = {
+        "requestBody": {
+            "content": {
+                "application/json": {"schema": {"type": "object", "properties": props(req)}}
+            }
+        },
+        "responses": {
+            "200": {
+                "content": {
+                    "application/json": {"schema": {"type": "object", "properties": props(resp)}}
+                }
+            }
+        },
+    }
     paths = {"/x": {"post": op}, **(extra_paths or {})}
     return Spec("t", {"openapi": "3.0.3", "paths": paths})
 
@@ -73,8 +85,16 @@ def test_property_2_v2_additions_never_breaking(req, resp, extra_req, extra_resp
     """Feature: self-maintaining-apis, Property 2: v2 additions (fields, endpoints, optional params) are not breaking."""
     v2_req = {**{f"new_{k}": v for k, v in extra_req.items()}, **req}
     v2_resp = {**{f"new_{k}": v for k, v in extra_resp.items()}, **resp}
-    new_endpoint = {"/brand-new": {"get": {"responses": {"200": {}}, "parameters": [
-        {"name": "opt", "in": "query", "required": False, "schema": {"type": "string"}}]}}}
+    new_endpoint = {
+        "/brand-new": {
+            "get": {
+                "responses": {"200": {}},
+                "parameters": [
+                    {"name": "opt", "in": "query", "required": False, "schema": {"type": "string"}}
+                ],
+            }
+        }
+    }
     assert diff_specs(_spec(req, resp), _spec(v2_req, v2_resp, new_endpoint)) == []
 
 
@@ -82,8 +102,12 @@ _IDENT = st.from_regex(r"[a-z][a-z0-9_]{0,8}", fullmatch=True).filter(
     lambda s: s not in {"old", "new"} and not keyword.iskeyword(s) and not keyword.issoftkeyword(s)
 )
 _TEMPLATES = [
-    '{v} = {o}["old"]', '{v} = {o}.get("old")', '{v} = {o}.old', 'print({o}["old"], {o}["keep"])',
-    '{v} = {{"old": 1}}', "{v} = 1  # {o}['old'] in comment",
+    '{v} = {o}["old"]',
+    '{v} = {o}.get("old")',
+    "{v} = {o}.old",
+    'print({o}["old"], {o}["keep"])',
+    '{v} = {{"old": 1}}',
+    "{v} = 1  # {o}['old'] in comment",
     "def {v}({o}):\n    return {o}['old']",
 ]
 
@@ -101,7 +125,9 @@ def test_property_3_fix_safety_rename_reads(idents, picks) -> None:
     out = ed.rename_reads(src, ".py", "old", "new")
     ast.parse(out)
     code_only = "\n".join(line.split("#")[0] for line in out.splitlines())
-    assert not re.search(r"\[\s*[\"']old[\"']\s*\]|\.get\(\s*[\"']old[\"']|\.old(?![\w(])", code_only)
+    assert not re.search(
+        r"\[\s*[\"']old[\"']\s*\]|\.get\(\s*[\"']old[\"']|\.old(?![\w(])", code_only
+    )
     assert ed.rename_reads(out, ".py", "old", "new") == out  # idempotent
 
 
@@ -120,20 +146,40 @@ def test_property_3b_type_adaptation_always_parses(name, src_type, dst_type, val
 @given(t=st.sampled_from(TYPES + ["unknown"]))
 def test_property_placeholder_typing(t) -> None:
     ast.parse(ed.placeholder_for(t, ".py"), mode="eval")
-    expected = {"string": '""', "integer": "0", "number": "0", "boolean": "False", "array": "[]", "object": "{}"}.get(t, "None")
+    expected = {
+        "string": '""',
+        "integer": "0",
+        "number": "0",
+        "boolean": "False",
+        "array": "[]",
+        "object": "{}",
+    }.get(t, "None")
     assert ed.placeholder_for(t, ".py") == expected
 
 
 @SETTINGS
-@given(names=st.lists(st.tuples(NAMES, NAMES), min_size=1, max_size=4, unique_by=lambda p: p[0]), uses=st.integers(1, 4))
+@given(
+    names=st.lists(st.tuples(NAMES, NAMES), min_size=1, max_size=4, unique_by=lambda p: p[0]),
+    uses=st.integers(1, 4),
+)
 def test_property_4_fix_and_patch_determinism(names, uses) -> None:
     """Feature: self-maintaining-apis, Property 4: identical inputs give byte-identical edits and patch."""
     from selfmaintaining.models import BreakingChange, Severity
 
     olds = {o for o, _ in names}
     changes = [
-        BreakingChange(ChangeType.FIELD_RENAMED, Severity.MAJOR, "/x", "POST", field=o, location="response",
-                       old_name=o, new_name=f"{n}_v2", old_value="string", new_value="string")
+        BreakingChange(
+            ChangeType.FIELD_RENAMED,
+            Severity.MAJOR,
+            "/x",
+            "POST",
+            field=o,
+            location="response",
+            old_name=o,
+            new_name=f"{n}_v2",
+            old_value="string",
+            new_value="string",
+        )
         for o, n in names
     ]
     src = "".join(f'v{i} = r["{o}"]\n' for o in sorted(olds) for i in range(uses))

@@ -52,14 +52,25 @@ class _Git:
         try:
             done = subprocess.run(
                 ["git", "-C", str(self.repo), *args],
-                input=stdin, capture_output=True, text=True, env=self.env, timeout=remaining,
+                input=stdin,
+                capture_output=True,
+                text=True,
+                env=self.env,
+                timeout=remaining,
             )
         except subprocess.TimeoutExpired as exc:
             raise PRError("unspecified", "git command timed out") from exc
         if done.returncode != 0:
             err = (done.stderr or done.stdout).strip()
-            category = "authentication" if re.search(r"auth|credential|403|401", err, re.I) else (
-                "repo-access" if re.search(r"not found|404|permission|denied", err, re.I) else "unspecified")
+            category = (
+                "authentication"
+                if re.search(r"auth|credential|403|401", err, re.I)
+                else (
+                    "repo-access"
+                    if re.search(r"not found|404|permission|denied", err, re.I)
+                    else "unspecified"
+                )
+            )
             raise PRError(category, f"git {args[0]} failed: {err[:300]}")
         return done.stdout.strip()
 
@@ -72,7 +83,13 @@ def _owner_repo(url: str) -> tuple[str, str]:
 
 
 def _category_for_status(status: int) -> str:
-    return "authentication" if status in (401, 403) else "repo-access" if status in (404, 422) else "unspecified"
+    return (
+        "authentication"
+        if status in (401, 403)
+        else "repo-access"
+        if status in (404, 422)
+        else "unspecified"
+    )
 
 
 def open_pr(
@@ -101,7 +118,9 @@ def open_pr(
     if not token:
         return fallback(None)  # success path, not an error
     if not patch or repo_path is None:
-        return fallback("nothing to commit: the patch is empty" if not patch else "no repository path")
+        return fallback(
+            "nothing to commit: the patch is empty" if not patch else "no repository path"
+        )
 
     deadline = time.monotonic() + BUDGET_S
     repo = Path(repo_path)
@@ -116,8 +135,15 @@ def open_pr(
         created = True
         git.run("apply", "--whitespace=nowarn", "-", stdin=patch)
         git.run("add", "-A")
-        git.run("-c", "user.name=Self-Maintaining APIs", "-c", "user.email=noreply@selfmaintaining.invalid",
-                "commit", "-m", title)
+        git.run(
+            "-c",
+            "user.name=Self-Maintaining APIs",
+            "-c",
+            "user.email=noreply@selfmaintaining.invalid",
+            "commit",
+            "-m",
+            title,
+        )
         git.run("push", "-u", "origin", branch)
         timeout = max(1.0, deadline - time.monotonic())
         resp = httpx.post(
@@ -127,8 +153,12 @@ def open_pr(
             timeout=timeout,
         )
         if resp.status_code >= 400:
-            raise PRError(_category_for_status(resp.status_code), f"GitHub API returned {resp.status_code}")
-        return PRResult(opened=True, pr_url=resp.json().get("html_url"), message="pull request opened")
+            raise PRError(
+                _category_for_status(resp.status_code), f"GitHub API returned {resp.status_code}"
+            )
+        return PRResult(
+            opened=True, pr_url=resp.json().get("html_url"), message="pull request opened"
+        )
     except (PRError, httpx.HTTPError) as exc:
         err = exc if isinstance(exc, PRError) else PRError("unspecified", str(exc))
         log.warning("PR creation failed: %s", err)

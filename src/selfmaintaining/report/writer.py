@@ -41,7 +41,8 @@ def write_report(
         out += [
             f"- **{len(groups)}** distinct breaking change(s): "
             + ", ".join(f"{gcounts[s]} {s.value}" for s in _ORDER if gcounts[s]),
-            f"- **{len(impacts)}** impacted file(s), **{len(net_changes(fix_result.edits))}** patched, "
+            f"- **{len(impacts)}** impacted file(s), "
+            f"**{len(net_changes(fix_result.edits))}** patched, "
             f"**{len(fix_result.unfixable)}** item(s) need manual work",
             "",
         ]
@@ -50,7 +51,11 @@ def write_report(
     if not changes:
         out += ["_None._", ""]
     for c, members in group_changes(changes):
-        out += [f"### [{c.severity.value.upper()}] {c.describe(multi_endpoint=len({m.path for m in members if m.path}) > 1)}", ""]
+        multi = len({m.path for m in members if m.path}) > 1
+        out += [
+            f"### [{c.severity.value.upper()}] {c.describe(multi_endpoint=multi)}",
+            "",
+        ]
         out += [f"- Type: `{c.change_type.value}`"]
         endpoints = sorted({f"{m.method} {m.path}" for m in members if m.path})
         if endpoints:
@@ -72,7 +77,9 @@ def write_report(
     if not impacts:
         out += ["_No impacted files._", ""]
     for i in impacts:
-        out += [f"- `{i.file_path}`: {i.match_count} matching line(s), first at line {i.first_line}"]
+        out += [
+            f"- `{i.file_path}`: {i.match_count} matching line(s), first at line {i.first_line}"
+        ]
     out += [""] if impacts else []
 
     out += ["## Proposed fixes", ""]
@@ -109,10 +116,13 @@ def write_report(
     return "\n".join(out)
 
 
-def write_pr_body(report: str, *, api_name: str, version_from: str, version_to: str, impacts_count: int) -> str:
+def write_pr_body(
+    report: str, *, api_name: str, version_from: str, version_to: str, impacts_count: int
+) -> str:
     head = (
         f"## Update {api_name} integration: {version_from} -> {version_to}\n\n"
         f"Opened by **Self-Maintaining APIs**. {impacts_count} file(s) reference the changed API.\n"
-        f"Items marked **{MANUAL}** are best-effort placeholders: please verify them before merging.\n\n---\n\n"
+        f"Items marked **{MANUAL}** are best-effort placeholders: "
+        "please verify them before merging.\n\n---\n\n"
     )
     return head + report

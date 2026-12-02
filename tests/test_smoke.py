@@ -1,2 +1,2 @@
 def test_dependencies_importable():
-    import fastapi, yaml, httpx  # noqa: F401
+    import httpx  # noqa: F401

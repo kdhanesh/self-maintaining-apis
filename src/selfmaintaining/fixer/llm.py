@@ -49,8 +49,13 @@ def _default_client() -> Any:
     return anthropic.Anthropic(timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
 
 
-def _user_prompt(file: str, text: str, changes: list[BreakingChange], unfixable_notes: list[str]) -> str:
-    lines = "\n".join(f"- {c.describe()}" + (f" (replacement: {c.replacement})" if c.replacement else "") for c in changes)
+def _user_prompt(
+    file: str, text: str, changes: list[BreakingChange], unfixable_notes: list[str]
+) -> str:
+    lines = "\n".join(
+        f"- {c.describe()}" + (f" (replacement: {c.replacement})" if c.replacement else "")
+        for c in changes
+    )
     todo = "\n".join(f"- {n}" for n in unfixable_notes)
     return (
         f"File: {file}\n\nBreaking changes:\n{lines}\n\n"
@@ -81,7 +86,10 @@ def refine_with_llm(
     try:
         client = client or _default_client()
     except Exception as exc:  # noqa: BLE001 - SDK missing or misconfigured must not fail the run
-        return replace(fixes, llm_status=f"LLM mode unavailable ({type(exc).__name__}); deterministic fixes only")
+        return replace(
+            fixes,
+            llm_status=f"LLM mode unavailable ({type(exc).__name__}); deterministic fixes only",
+        )
 
     by_ref = {c.ref: c for c in changes}
     alternatives: list[Edit] = []
@@ -90,7 +98,11 @@ def refine_with_llm(
         base = finals.get(file, repo_files[file])
         refs = {r for i in impacts if i.file_path == file for r in i.change_refs}
         relevant = [by_ref[r] for r in sorted(refs) if r in by_ref]
-        notes = [f"line {u.line_range[0] if u.line_range else '?'}: {u.reason}" for u in fixes.unfixable if u.file_path == file]
+        notes = [
+            f"line {u.line_range[0] if u.line_range else '?'}: {u.reason}"
+            for u in fixes.unfixable
+            if u.file_path == file
+        ]
         try:
             resp = client.messages.create(
                 model=model,
@@ -118,7 +130,11 @@ def refine_with_llm(
             problems.append(f"{file}: suggestion rejected ({exc.reason})")
             continue
         if code != base:
-            alternatives.append(Edit(file, repo_files[file], code, "llm", "llm", True, f"LLM suggestion from {model}"))
+            alternatives.append(
+                Edit(
+                    file, repo_files[file], code, "llm", "llm", True, f"LLM suggestion from {model}"
+                )
+            )
 
     status = f"LLM mode ({model}): {len(alternatives)} alternative(s) generated"
     if problems:
@@ -156,7 +172,17 @@ def recorded_alternatives(repo: Path | str, repo_files: RepoFiles) -> tuple[Edit
             ed.validate(file, text)
         except (OSError, KeyError, FixValidationError):
             continue
-        out.append(Edit(file, original, text, "llm", "recorded", True, entry.get("note", "recorded suggestion")))
+        out.append(
+            Edit(
+                file,
+                original,
+                text,
+                "llm",
+                "recorded",
+                True,
+                entry.get("note", "recorded suggestion"),
+            )
+        )
     return tuple(out)
 
 

@@ -17,8 +17,15 @@ def test_full_demo_flow_under_60_seconds(tmp_path: Path) -> None:
     app = tmp_path / "sample_app"
     shutil.copytree(DEMO / "sample_app", app, ignore=shutil.ignore_patterns("__pycache__"))
     start = time.perf_counter()
-    result = run_pipeline(str(DEMO / "paymentsapi_v1.yaml"), str(DEMO / "paymentsapi_v2.yaml"), app, out_dir=tmp_path / "out")
-    pr = open_pr(result.patch, result.pr_body, app, None, tmp_path / "out", api_name=result.api_name)
+    result = run_pipeline(
+        str(DEMO / "paymentsapi_v1.yaml"),
+        str(DEMO / "paymentsapi_v2.yaml"),
+        app,
+        out_dir=tmp_path / "out",
+    )
+    pr = open_pr(
+        result.patch, result.pr_body, app, None, tmp_path / "out", api_name=result.api_name
+    )
     assert time.perf_counter() - start < 60
 
     assert {c.change_type for c in result.changes} == set(ChangeType)
@@ -32,4 +39,7 @@ def test_full_demo_flow_under_60_seconds(tmp_path: Path) -> None:
     ):
         assert expected in result.patch, expected
     assert "MANUAL REVIEW REQUIRED" in result.report
-    assert Path(pr.body_file).is_absolute() and "Self-Maintaining APIs" in Path(pr.body_file).read_text()
+    assert (
+        Path(pr.body_file).is_absolute()
+        and "Self-Maintaining APIs" in Path(pr.body_file).read_text()
+    )

@@ -64,7 +64,9 @@ def _resolve_local(value: str, what: str) -> str:
         p = project_root() / p
     p = p.resolve()
     if not any(p == r or r in p.parents for r in allowed_roots()):
-        raise HTTPException(400, f"{what} must be inside an allowed directory (the bundled demo/ by default)")
+        raise HTTPException(
+            400, f"{what} must be inside an allowed directory (the bundled demo/ by default)"
+        )
     return str(p)
 
 
@@ -72,7 +74,9 @@ def _resolve_spec(value: str, which: str) -> str:
     value = (value or "").strip()
     if value.lower().startswith(("http://", "https://")):
         if os.environ.get("SELFMAINT_ALLOW_URLS") != "1":
-            raise HTTPException(400, f"{which}: URLs are disabled on this server (set SELFMAINT_ALLOW_URLS=1)")
+            raise HTTPException(
+                400, f"{which}: URLs are disabled on this server (set SELFMAINT_ALLOW_URLS=1)"
+            )
         return value
     if not value:
         raise HTTPException(400, f"{which}: location is missing or empty")
@@ -118,7 +122,11 @@ def serialize(result: PipelineResult) -> dict[str, Any]:
             for e in result.fixes.edits
         ],
         "unfixable": [
-            {"file": u.file_path, "lines": list(u.line_range) if u.line_range else None, "reason": u.reason}
+            {
+                "file": u.file_path,
+                "lines": list(u.line_range) if u.line_range else None,
+                "reason": u.reason,
+            }
             for u in result.fixes.unfixable
         ],
         "llm_status": result.fixes.llm_status,
@@ -164,12 +172,16 @@ def create_app() -> FastAPI:
         store.update(run_id, status="running")
         try:
             result = run_pipeline(v1, v2, repo, llm=req.llm)
-            store.update(run_id, status="done", result=serialize(result), pipeline=result, repo=repo)
+            store.update(
+                run_id, status="done", result=serialize(result), pipeline=result, repo=repo
+            )
         except SelfMaintainingError as exc:
             store.update(run_id, status="error", error=str(exc))
         except Exception:  # noqa: BLE001 - never leak internals to the page
             log.exception("analysis failed")
-            store.update(run_id, status="error", error="Unexpected error while analysing; see server log.")
+            store.update(
+                run_id, status="error", error="Unexpected error while analysing; see server log."
+            )
 
     @app.get("/")
     def index() -> FileResponse:
@@ -185,9 +197,14 @@ def create_app() -> FastAPI:
             "spec_v2": rel(demo / "paymentsapi_v2.yaml"),
             "repo_path": rel(demo / "sample_app"),
             "urls_enabled": os.environ.get("SELFMAINT_ALLOW_URLS") == "1",
-            "real_pr_enabled": bool(os.environ.get("SELFMAINT_ALLOW_REAL_PR") == "1" and os.environ.get("GITHUB_TOKEN")),
-            "llm_available": bool(os.environ.get("ANTHROPIC_API_KEY")) or recorded_available(demo / "sample_app"),
-            "llm_mode": "live" if os.environ.get("ANTHROPIC_API_KEY") else ("recorded" if recorded_available(demo / "sample_app") else None),
+            "real_pr_enabled": bool(
+                os.environ.get("SELFMAINT_ALLOW_REAL_PR") == "1" and os.environ.get("GITHUB_TOKEN")
+            ),
+            "llm_available": bool(os.environ.get("ANTHROPIC_API_KEY"))
+            or recorded_available(demo / "sample_app"),
+            "llm_mode": "live"
+            if os.environ.get("ANTHROPIC_API_KEY")
+            else ("recorded" if recorded_available(demo / "sample_app") else None),
         }
 
     @app.post("/api/analyze")
@@ -215,7 +232,14 @@ def create_app() -> FastAPI:
         real = os.environ.get("SELFMAINT_ALLOW_REAL_PR") == "1"
         token = os.environ.get("GITHUB_TOKEN") if real else None
         out_dir = Path(tempfile.mkdtemp(prefix="selfmaint-"))
-        pr = open_pr(result.patch, result.pr_body, Path(run["repo"]), token, out_dir, api_name=result.api_name)
+        pr = open_pr(
+            result.patch,
+            result.pr_body,
+            Path(run["repo"]),
+            token,
+            out_dir,
+            api_name=result.api_name,
+        )
         return {
             "opened": pr.opened,
             "pr_url": pr.pr_url,

@@ -37,7 +37,9 @@ def run_pipeline(
     fixes: FixResult = generate_fixes(changes, impacts, files)
 
     if llm:
-        from selfmaintaining.fixer import llm as llm_mod  # safe: the SDK itself is imported lazily inside
+        from selfmaintaining.fixer import (
+            llm as llm_mod,  # safe: the SDK itself is imported lazily inside
+        )
 
         if os.environ.get("ANTHROPIC_API_KEY"):
             fixes = llm_mod.refine_with_llm(changes, impacts, files, fixes)
@@ -54,13 +56,26 @@ def run_pipeline(
     api_name = _info(s2.document, "title", _info(s1.document, "title", "API"))
     v_from, v_to = _info(s1.document, "version", "v1"), _info(s2.document, "version", "v2")
     patch = build_patch(fixes)
-    report = write_report(changes, impacts, fixes, patch, api_name=api_name, version_from=v_from, version_to=v_to)
-    pr_body = write_pr_body(report, api_name=api_name, version_from=v_from, version_to=v_to, impacts_count=len(impacts))
+    report = write_report(
+        changes, impacts, fixes, patch, api_name=api_name, version_from=v_from, version_to=v_to
+    )
+    pr_body = write_pr_body(
+        report, api_name=api_name, version_from=v_from, version_to=v_to, impacts_count=len(impacts)
+    )
 
     result = PipelineResult(
-        spec_v1=spec_v1, spec_v2=spec_v2, repo=str(repo), api_name=api_name, version_from=v_from,
-        version_to=v_to, changes=tuple(changes), impacts=tuple(impacts), fixes=fixes, patch=patch,
-        report=report, pr_body=pr_body,
+        spec_v1=spec_v1,
+        spec_v2=spec_v2,
+        repo=str(repo),
+        api_name=api_name,
+        version_from=v_from,
+        version_to=v_to,
+        changes=tuple(changes),
+        impacts=tuple(impacts),
+        fixes=fixes,
+        patch=patch,
+        report=report,
+        pr_body=pr_body,
     )
     if out_dir is not None:
         write_artifacts(result, out_dir)

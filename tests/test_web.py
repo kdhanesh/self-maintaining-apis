@@ -30,13 +30,20 @@ def _wait(client: TestClient, run_id: str) -> dict:
 
 
 def _demo_body(**kw) -> dict:
-    return {"spec_v1": "demo/paymentsapi_v1.yaml", "spec_v2": "demo/paymentsapi_v2.yaml", "repo_path": "demo/sample_app", **kw}
+    return {
+        "spec_v1": "demo/paymentsapi_v1.yaml",
+        "spec_v2": "demo/paymentsapi_v2.yaml",
+        "repo_path": "demo/sample_app",
+        **kw,
+    }
 
 
 def test_index_and_static_assets_served(client) -> None:
     page = client.get("/")
     assert page.status_code == 200 and "Self-Maintaining APIs" in page.text
-    assert "https://" not in page.text.replace("https://github.com/kdhanesh", "").replace("http://www.w3.org", "")  # no CDN
+    assert "https://" not in page.text.replace("https://github.com/kdhanesh", "").replace(
+        "http://www.w3.org", ""
+    )  # no CDN
     for asset in ("app.js", "style.css"):
         assert client.get(f"/static/{asset}").status_code == 200
 
@@ -75,12 +82,21 @@ def test_pipeline_errors_surface_as_run_error(client, tmp_path, monkeypatch) -> 
 def test_empty_state_when_specs_identical(client) -> None:
     body = _demo_body(spec_v2="demo/paymentsapi_v1.yaml")
     run = _wait(client, client.post("/api/analyze", json=body).json()["run_id"])
-    assert run["status"] == "done" and run["result"]["changes"] == [] and run["result"]["patch"] == ""
+    assert (
+        run["status"] == "done" and run["result"]["changes"] == [] and run["result"]["patch"] == ""
+    )
 
 
-@pytest.mark.parametrize("field,value", [
-    ("repo_path", "/etc"), ("repo_path", "../../.."), ("spec_v1", "/etc/passwd"),
-    ("spec_v1", "https://example.com/spec.json"), ("spec_v1", "  ")])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("repo_path", "/etc"),
+        ("repo_path", "../../.."),
+        ("spec_v1", "/etc/passwd"),
+        ("spec_v1", "https://example.com/spec.json"),
+        ("spec_v1", "  "),
+    ],
+)
 def test_path_and_url_restrictions(client, field, value) -> None:
     res = client.post("/api/analyze", json=_demo_body(**{field: value}))
     assert res.status_code == 400

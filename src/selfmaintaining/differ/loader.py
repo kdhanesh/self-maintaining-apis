@@ -74,7 +74,10 @@ def _check_version(location: str, doc: dict[str, Any]) -> None:
 
 
 def load_spec(location: str | None, which: str | None = None) -> Spec:
-    """Load one spec. Raises SpecLocationError, SpecFormatError, SpecVersionError, SpecFetchError."""
+    """Load one spec.
+
+    Raises SpecLocationError, SpecFormatError, SpecVersionError or SpecFetchError.
+    """
     if location is None or not str(location).strip():
         raise SpecLocationError(location, "location is missing or empty", which=which)
     location = str(location).strip()
